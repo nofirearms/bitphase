@@ -10,18 +10,17 @@ Shortcuts are customizable under **Settings → Keyboard**. Defaults below use `
 
 ## Playback
 
-| Action                           | Default    |
-| -------------------------------- | ---------- |
-| Play / Stop pattern or selection | `Space`    |
-| Loop selection (marked rows; Space plays them) | `F4` |
-| Clear loop | `Shift+F4` |
-| Play / Stop track                | `F9`       |
-| Play from beginning              | `F5`       |
-| Play pattern (loop)              | `F6`       |
-| Play selection (loop)            | `Shift+F6` |
-| Play from cursor                 | `F7`       |
-| Play from cursor (hold)          | `Enter`    |
-| Play solo / Unmute all           | `F8`       |
+| Action                                         | Default    |
+| ---------------------------------------------- | ---------- |
+| Play / Stop pattern or loop                    | `Space`    |
+| Loop selection (marked rows; Space plays them) | `F4`       |
+| Clear loop                                     | `Shift+F4` |
+| Play / Stop track                              | `F9`       |
+| Play from beginning                            | `F5`       |
+| Play pattern (loop)                            | `F6`       |
+| Play from cursor                               | `F7`       |
+| Play from cursor (hold)                        | `Enter`    |
+| Play solo / Unmute all                         | `F8`       |
 
 ## Editing
 

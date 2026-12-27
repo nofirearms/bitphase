@@ -24,7 +24,6 @@ export const ACTION_PLAY_FROM_ROW = 'play-from-row';
 export const ACTION_PLAY_FROM_CURSOR = 'play-from-cursor';
 export const ACTION_PLAY_FROM_BEGINNING = 'play-from-beginning';
 export const ACTION_PLAY_PATTERN = 'play-pattern';
-export const ACTION_PLAY_SELECTION = 'play-selection';
 export const ACTION_PLAY_TRACK = 'play-track';
 export const ACTION_LOOP_SELECTION = 'loop-selection';
 export const ACTION_CLEAR_LOOP = 'clear-loop';
@@ -83,7 +82,7 @@ export const BINDABLE_ACTIONS: BindableAction[] = [
 	},
 	{ id: ACTION_OCTAVE_UP, label: 'Octave Up (Editor)', defaultShortcut: '*' },
 	{ id: ACTION_OCTAVE_DOWN, label: 'Octave Down (Editor)', defaultShortcut: '/' },
-	{ id: ACTION_TOGGLE_PLAYBACK, label: 'Play / Stop pattern or selection', defaultShortcut: ' ' },
+	{ id: ACTION_TOGGLE_PLAYBACK, label: 'Play / Stop pattern or loop', defaultShortcut: ' ' },
 	{ id: ACTION_PLAY_TRACK, label: 'Play / Stop track', defaultShortcut: 'F9' },
 	{ id: ACTION_LOOP_SELECTION, label: 'Loop selection', defaultShortcut: 'F4' },
 	{ id: ACTION_CLEAR_LOOP, label: 'Clear loop', defaultShortcut: 'Shift+F4' },
@@ -91,7 +90,6 @@ export const BINDABLE_ACTIONS: BindableAction[] = [
 	{ id: ACTION_PLAY_FROM_ROW, label: 'Play from cursor (hold)', defaultShortcut: 'Enter' },
 	{ id: ACTION_PLAY_FROM_BEGINNING, label: 'Play from beginning', defaultShortcut: 'F5' },
 	{ id: ACTION_PLAY_PATTERN, label: 'Play pattern (loop)', defaultShortcut: 'F6' },
-	{ id: ACTION_PLAY_SELECTION, label: 'Play selection (loop)', defaultShortcut: 'Shift+F6' },
 	{ id: ACTION_CYCLE_CHANNEL, label: 'Cycle channel', defaultShortcut: '`' },
 	{
 		id: ACTION_CYCLE_CHANNEL_REVERSE,
@@ -166,7 +164,6 @@ export const GLOBAL_ACTION_IDS = new Set([
 	ACTION_PLAY_FROM_CURSOR,
 	ACTION_PLAY_FROM_BEGINNING,
 	ACTION_PLAY_PATTERN,
-	ACTION_PLAY_SELECTION,
 	ACTION_PLAY_TRACK,
 	ACTION_LOOP_SELECTION,
 	ACTION_CLEAR_LOOP,
@@ -188,7 +185,6 @@ export const PATTERN_EDITOR_ACTION_IDS = new Set(
 			a.id !== ACTION_PLAY_FROM_CURSOR &&
 			a.id !== ACTION_PLAY_FROM_BEGINNING &&
 			a.id !== ACTION_PLAY_PATTERN &&
-			a.id !== ACTION_PLAY_SELECTION &&
 			a.id !== ACTION_PLAY_TRACK &&
 			a.id !== ACTION_LOOP_SELECTION &&
 			a.id !== ACTION_CLEAR_LOOP &&

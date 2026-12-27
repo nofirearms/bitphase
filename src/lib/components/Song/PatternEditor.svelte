@@ -1171,15 +1171,6 @@
 		transportPlayPattern(transportTarget());
 	}
 
-	export function playSelection() {
-		const bounds = getSelectionBounds();
-		if (!bounds) {
-			playPattern();
-			return;
-		}
-		transportPlaySelection(transportTarget(), bounds.minRow, bounds.maxRow);
-	}
-
 	function loopRows(): { startRow: number; endRow: number } | null {
 		if (!currentPattern) return null;
 		return loopRegionStore.rowsFor(
@@ -1202,6 +1193,8 @@
 			startRow: bounds.minRow,
 			endRow: bounds.maxRow
 		});
+		clearSelection();
+		draw();
 	}
 
 	export function togglePatternPlayback() {
@@ -1210,8 +1203,6 @@
 			services.audioService.stop();
 		} else if (loop) {
 			transportPlaySelection(transportTarget(), loop.startRow, loop.endRow);
-		} else if (hasSelection()) {
-			playSelection();
 		} else {
 			playPattern();
 		}

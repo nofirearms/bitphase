@@ -165,6 +165,54 @@
 	let tuningTableVersion = $state(0);
 	let rightPanelActiveTabId = $state('instruments');
 	let isRightPanelExpanded = $state(false);
+
+	const PANEL_WIDTH_KEY = 'bitphase-right-panel-width';
+	const MIN_PANEL_WIDTH = 240;
+
+	function loadPanelWidth(): number | null {
+		try {
+			return Number(localStorage.getItem(PANEL_WIDTH_KEY)) || null;
+		} catch {
+			return null;
+		}
+	}
+
+	// null keeps the default width.
+	let rightPanelWidth = $state<number | null>(loadPanelWidth());
+	let isResizingPanel = $state(false);
+
+	function savePanelWidth(): void {
+		try {
+			localStorage.setItem(PANEL_WIDTH_KEY, String(rightPanelWidth ?? ''));
+		} catch {
+			// The width just is not remembered.
+		}
+	}
+
+	function startPanelResize(event: PointerEvent): void {
+		event.preventDefault();
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		isResizingPanel = true;
+	}
+
+	function resizePanel(event: PointerEvent): void {
+		if (!isResizingPanel || !rightPanelEl) return;
+		const width = rightPanelEl.getBoundingClientRect().right - event.clientX;
+		rightPanelWidth = Math.round(
+			Math.max(MIN_PANEL_WIDTH, Math.min(width, window.innerWidth * 0.7))
+		);
+	}
+
+	function endPanelResize(): void {
+		if (!isResizingPanel) return;
+		isResizingPanel = false;
+		savePanelWidth();
+	}
+
+	function resetPanelWidth(): void {
+		rightPanelWidth = null;
+		savePanelWidth();
+	}
 	let selectedColumn = $state(0);
 	let selectedFieldKey = $state<string | null>(null);
 	let selectedChannelIndex = $state(-1);
@@ -1247,8 +1295,10 @@
 			aria-label={`Instruments and ${tableTerm(projectStore.pt3Mode).toLowerCase()}s`}
 			tabindex={0}
 			class="relative z-10 flex h-full shrink-0 flex-col border-l border-[var(--color-app-border)] bg-[var(--color-app-surface-secondary)] transition-all duration-300 outline-none focus:outline-none {isRightPanelExpanded
-				? 'w-[1200px]'
-				: 'w-[32rem]'}"
+				? 'w-[1200px] max-w-[85vw]'
+				: 'w-[32rem] max-w-[70vw]'}"
+			style:width={!isRightPanelExpanded && rightPanelWidth ? `${rightPanelWidth}px` : null}
+			style:transition={isResizingPanel ? 'none' : null}
 			onmousedown={(e: MouseEvent) => {
 				const target = e.target as HTMLElement;
 				if (
@@ -1257,7 +1307,20 @@
 					rightPanelEl?.focus();
 				}
 			}}>
-			<div class="min-h-0 flex-1 overflow-hidden">
+			{#if !isRightPanelExpanded}
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					class="absolute inset-y-0 left-0 z-30 w-1.5 cursor-col-resize touch-none hover:bg-[var(--color-app-primary)] {isResizingPanel
+						? 'bg-[var(--color-app-primary)]'
+						: ''}"
+					title="Drag to resize, double-click to reset"
+					onpointerdown={startPanelResize}
+					onpointermove={resizePanel}
+					onpointerup={endPanelResize}
+					onpointercancel={endPanelResize}
+					ondblclick={resetPanelWidth}></div>
+			{/if}
+			<div class="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
 				<TabView tabs={rightPanelTabs} bind:activeTabId={rightPanelActiveTabId}>
 					{#snippet children(tabId)}
 						{#if tabId === 'tables'}
@@ -1290,7 +1353,7 @@
 							{#await previewRowRequest.promise then module}
 								{@const PreviewRow = module.default}
 								<div
-									class="flex flex-col gap-2 bg-[var(--color-app-surface)] px-2 py-3">
+									class="flex flex-col gap-2 overflow-x-auto bg-[var(--color-app-surface)] px-2 py-3">
 									<PreviewRow
 										chip={previewRowRequest.chip}
 										instrumentId={previewInstrumentId}

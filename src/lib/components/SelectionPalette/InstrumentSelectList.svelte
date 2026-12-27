@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
+	import type { Instrument } from '../../models/song';
+	import type { AudioService } from '../../services/audio/audio-service';
+	import { playInstrumentPreview } from '../../services/instrument/instrument-preview-player';
 	import { filterInstrumentsForChip } from '../../services/instrument/instrument-filter';
 	import { instrumentIdLabel } from '../../utils/instrument-id';
 	import { editorStateStore } from '../../stores/editor-state.svelte';
@@ -11,8 +15,11 @@
 	const instruments = $derived(filterInstrumentsForChip(projectStore.bankInstruments, chipType));
 	const selectedId = $derived(editorStateStore.getCurrentInstrument(chipType));
 
-	function selectInstrument(instrumentId: string): void {
-		editorStateStore.setCurrentInstrumentForChip(chipType, instrumentId);
+	const services: { audioService: AudioService } = getContext('container');
+
+	function selectInstrument(instrument: Instrument): void {
+		editorStateStore.setCurrentInstrumentForChip(chipType, instrument.id);
+		playInstrumentPreview(services.audioService, instrument);
 	}
 </script>
 
@@ -34,7 +41,7 @@
 					: 'bg-transparent hover:bg-[var(--color-app-surface-hover)]'
 			]}
 			style:min-height="{ITEM_COMPACT_ROW_HEIGHT}px"
-			onclick={() => selectInstrument(instrument.id)}>
+			onclick={() => selectInstrument(instrument)}>
 			<span
 				class="h-2 w-2 shrink-0 rounded-full"
 				style:background={instrument.color ?? 'transparent'}

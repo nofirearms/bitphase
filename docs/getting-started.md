@@ -117,15 +117,14 @@ Use **File → New → Song** to add another song for a chosen chip without star
 
 ## Playback basics
 
-| Action                           | Default shortcut |
-| -------------------------------- | ---------------- |
-| Play / stop pattern or selection | `Space`          |
-| Play / stop track                | `F9`             |
-| Play from beginning              | `F5`             |
-| Play pattern (loop)              | `F6`             |
-| Play selection (loop)            | `Shift+F6`       |
-| Play from cursor                 | `F7`             |
-| Play solo / unmute all           | `F8`             |
+| Action                      | Default shortcut |
+| --------------------------- | ---------------- |
+| Play / stop pattern or loop | `Space`          |
+| Play / stop track           | `F9`             |
+| Play from beginning         | `F5`             |
+| Play pattern (loop)         | `F6`             |
+| Play from cursor            | `F7`             |
+| Play solo / unmute all      | `F8`             |
 
 ## Next steps
 

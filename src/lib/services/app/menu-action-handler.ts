@@ -10,7 +10,6 @@ import {
 	ACTION_PLAY_FROM_CURSOR,
 	ACTION_PLAY_FROM_ROW,
 	ACTION_PLAY_PATTERN,
-	ACTION_PLAY_SELECTION,
 	ACTION_PLAY_TRACK,
 	ACTION_LOOP_SELECTION,
 	ACTION_CLEAR_LOOP,
@@ -233,15 +232,6 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 					return;
 				}
 				patternEditor?.playPattern?.();
-				return;
-			}
-
-			if (data.action === 'playSelection' || data.action === ACTION_PLAY_SELECTION) {
-				if (ctx.container.audioService.playing) {
-					ctx.container.audioService.stop();
-					return;
-				}
-				patternEditor?.playSelection?.();
 				return;
 			}
 
