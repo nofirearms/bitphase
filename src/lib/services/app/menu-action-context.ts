@@ -20,6 +20,7 @@ export interface MenuModals {
 export interface PatternEditorRef {
 	runEditorCommand?(action: string): void;
 	togglePlayback?(): void;
+	togglePatternPlayback?(): void;
 	playFromCursor?(): void;
 	resetToBeginning?(): void;
 	playPattern?(): void;

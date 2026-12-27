@@ -64,7 +64,7 @@
 	import {
 		buildSongCarryOptions,
 		transportPlayFromPosition,
-		transportTogglePlayback,
+		transportPlayPattern,
 		type SongTransportTarget
 	} from '../../services/audio/song-transport';
 
@@ -369,7 +369,7 @@
 
 	function togglePlaybackFromPiano(): void {
 		if (projectStore.independentOrders && !services.audioService.playing) {
-			patternEditors[activeEditorIndex]?.togglePlayback();
+			patternEditors[activeEditorIndex]?.playPattern();
 			return;
 		}
 		if (services.audioService.playing) {
@@ -377,7 +377,7 @@
 			return;
 		}
 		const target = masterTransportTarget();
-		if (target) transportTogglePlayback(target);
+		if (target) transportPlayPattern(target);
 	}
 
 	let lengthDraft = $state<{ lane: number; patternId: number; value: string } | null>(null);

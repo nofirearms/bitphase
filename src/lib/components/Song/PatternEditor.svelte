@@ -1179,6 +1179,16 @@
 		transportPlaySelection(transportTarget(), bounds.minRow, bounds.maxRow);
 	}
 
+	export function togglePatternPlayback() {
+		if (services.audioService.playing) {
+			services.audioService.stop();
+		} else if (hasSelection()) {
+			playSelection();
+		} else {
+			playPattern();
+		}
+	}
+
 	export function togglePlayback() {
 		transportTogglePlayback(transportTarget());
 	}
@@ -1867,7 +1877,7 @@
 				draw();
 			},
 			onTogglePlayback: () => {
-				togglePlayback();
+				togglePatternPlayback();
 			},
 			onPausePlayback: () => {
 				pausePlayback();

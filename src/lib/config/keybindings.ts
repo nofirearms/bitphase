@@ -25,6 +25,7 @@ export const ACTION_PLAY_FROM_CURSOR = 'play-from-cursor';
 export const ACTION_PLAY_FROM_BEGINNING = 'play-from-beginning';
 export const ACTION_PLAY_PATTERN = 'play-pattern';
 export const ACTION_PLAY_SELECTION = 'play-selection';
+export const ACTION_PLAY_TRACK = 'play-track';
 export const ACTION_CYCLE_CHANNEL = 'cycle-channel';
 export const ACTION_CYCLE_CHANNEL_REVERSE = 'cycle-channel-reverse';
 export const ACTION_SWAP_CHANNEL_LEFT = 'swap-channel-left';
@@ -80,7 +81,8 @@ export const BINDABLE_ACTIONS: BindableAction[] = [
 	},
 	{ id: ACTION_OCTAVE_UP, label: 'Octave Up (Editor)', defaultShortcut: '*' },
 	{ id: ACTION_OCTAVE_DOWN, label: 'Octave Down (Editor)', defaultShortcut: '/' },
-	{ id: ACTION_TOGGLE_PLAYBACK, label: 'Play / Pause', defaultShortcut: ' ' },
+	{ id: ACTION_TOGGLE_PLAYBACK, label: 'Play / Stop pattern or selection', defaultShortcut: ' ' },
+	{ id: ACTION_PLAY_TRACK, label: 'Play / Stop track', defaultShortcut: 'F9' },
 	{ id: ACTION_PLAY_FROM_CURSOR, label: 'Play from cursor', defaultShortcut: 'F7' },
 	{ id: ACTION_PLAY_FROM_ROW, label: 'Play from cursor (hold)', defaultShortcut: 'Enter' },
 	{ id: ACTION_PLAY_FROM_BEGINNING, label: 'Play from beginning', defaultShortcut: 'F5' },
@@ -161,6 +163,7 @@ export const GLOBAL_ACTION_IDS = new Set([
 	ACTION_PLAY_FROM_BEGINNING,
 	ACTION_PLAY_PATTERN,
 	ACTION_PLAY_SELECTION,
+	ACTION_PLAY_TRACK,
 	ACTION_TOGGLE_AUTO_ENVELOPE,
 	ACTION_TOGGLE_ENVELOPE_AS_NOTE,
 	ACTION_OCTAVE_UP,
@@ -180,6 +183,7 @@ export const PATTERN_EDITOR_ACTION_IDS = new Set(
 			a.id !== ACTION_PLAY_FROM_BEGINNING &&
 			a.id !== ACTION_PLAY_PATTERN &&
 			a.id !== ACTION_PLAY_SELECTION &&
+			a.id !== ACTION_PLAY_TRACK &&
 			a.id !== ACTION_TOGGLE_EXPAND_PANEL
 	).map((a) => a.id)
 );

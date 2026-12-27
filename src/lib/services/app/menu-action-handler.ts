@@ -10,6 +10,7 @@ import {
 	ACTION_PLAY_FROM_ROW,
 	ACTION_PLAY_PATTERN,
 	ACTION_PLAY_SELECTION,
+	ACTION_PLAY_TRACK,
 	ACTION_TOGGLE_AUTO_ENVELOPE,
 	ACTION_TOGGLE_ENVELOPE_AS_NOTE,
 	ACTION_TOGGLE_PLAYBACK,
@@ -172,6 +173,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 			if (data.action === 'playFromBeginning' || data.action === ACTION_PLAY_FROM_BEGINNING) {
 				if (ctx.container.audioService.playing) {
 					ctx.container.audioService.stop();
+					return;
 				}
 				if (patternEditor) {
 					patternEditor.resetToBeginning?.();
@@ -185,12 +187,25 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 				data.action === ACTION_PLAY_FROM_ROW ||
 				data.action === ACTION_PLAY_FROM_CURSOR
 			) {
-				if (ctx.container.audioService.playing) return;
+				if (ctx.container.audioService.playing) {
+					// Holding Enter stops on key release, so only the toggle keys stop here.
+					if (data.action !== ACTION_PLAY_FROM_ROW) ctx.container.audioService.stop();
+					return;
+				}
 				patternEditor?.playFromCursor?.();
 				return;
 			}
 
 			if (data.action === 'togglePlayback' || data.action === ACTION_TOGGLE_PLAYBACK) {
+				if (ctx.container.audioService.playing) {
+					ctx.container.audioService.stop();
+				} else {
+					patternEditor?.togglePatternPlayback?.();
+				}
+				return;
+			}
+
+			if (data.action === ACTION_PLAY_TRACK) {
 				if (ctx.container.audioService.playing) {
 					ctx.container.audioService.stop();
 				} else {
@@ -202,6 +217,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 			if (data.action === 'playPattern' || data.action === ACTION_PLAY_PATTERN) {
 				if (ctx.container.audioService.playing) {
 					ctx.container.audioService.stop();
+					return;
 				}
 				patternEditor?.playPattern?.();
 				return;
@@ -210,6 +226,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 			if (data.action === 'playSelection' || data.action === ACTION_PLAY_SELECTION) {
 				if (ctx.container.audioService.playing) {
 					ctx.container.audioService.stop();
+					return;
 				}
 				patternEditor?.playSelection?.();
 				return;

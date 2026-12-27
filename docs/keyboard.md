@@ -10,15 +10,16 @@ Shortcuts are customizable under **Settings → Keyboard**. Defaults below use `
 
 ## Playback
 
-| Action                  | Default    |
-| ----------------------- | ---------- |
-| Play / Pause            | `Space`    |
-| Play from beginning     | `F5`       |
-| Play pattern (loop)     | `F6`       |
-| Play selection (loop)   | `Shift+F6` |
-| Play from cursor        | `F7`       |
-| Play from cursor (hold) | `Enter`    |
-| Play solo / Unmute all  | `F8`       |
+| Action                           | Default    |
+| -------------------------------- | ---------- |
+| Play / Stop pattern or selection | `Space`    |
+| Play / Stop track                | `F9`       |
+| Play from beginning              | `F5`       |
+| Play pattern (loop)              | `F6`       |
+| Play selection (loop)            | `Shift+F6` |
+| Play from cursor                 | `F7`       |
+| Play from cursor (hold)          | `Enter`    |
+| Play solo / Unmute all           | `F8`       |
 
 ## Editing
 
@@ -105,7 +106,7 @@ The [piano roll](/piano-roll) is experimental. Once it is open, these shortcuts 
 
 | Action                           | Default                     |
 | -------------------------------- | --------------------------- |
-| Play / pause                     | `Space`                     |
+| Play / stop pattern              | `Space`                     |
 | Move the selected note           | Arrow keys                  |
 | Move the selected note an octave | `Shift` + `↑` / `↓`         |
 | Delete the selection             | `Delete` / `Backspace`      |
