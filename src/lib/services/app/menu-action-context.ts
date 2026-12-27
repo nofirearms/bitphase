@@ -21,6 +21,7 @@ export interface PatternEditorRef {
 	runEditorCommand?(action: string): void;
 	togglePlayback?(): void;
 	togglePatternPlayback?(): void;
+	loopSelection?(): void;
 	playFromCursor?(): void;
 	resetToBeginning?(): void;
 	playPattern?(): void;

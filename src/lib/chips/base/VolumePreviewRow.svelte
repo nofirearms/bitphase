@@ -5,6 +5,7 @@
 	import IconCarbonPlay from '~icons/carbon/play';
 	import IconCarbonPauseFilled from '~icons/carbon/pause-filled';
 	import { IconButton } from '../../components/IconButton';
+	import PreviewSaveControls from './PreviewSaveControls.svelte';
 
 	let {
 		chip,
@@ -61,6 +62,7 @@
 			{/if}
 		</IconButton>
 		<span>Preview playground</span>
+		<PreviewSaveControls {playground} />
 	</div>
 	<div class="flex flex-wrap items-end gap-3 font-mono text-xs">
 		<div class="flex flex-col gap-0.5">

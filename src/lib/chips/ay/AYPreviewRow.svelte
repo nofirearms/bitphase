@@ -4,6 +4,8 @@
 	import { createChipPreviewPlayground } from '../base/preview-playground.svelte';
 	import { parseClampedHex, sanitizeHexInput } from '../base/preview-row-utils';
 	import { tableTerm } from './pt3-names';
+	import { applyAyPreviewColumns } from './preview-columns';
+	import PreviewSaveControls from '../base/PreviewSaveControls.svelte';
 	import { projectStore } from '../../stores/project.svelte';
 	import { instrumentIdLabel } from '../../utils/instrument-id';
 	import { editorStateStore } from '../../stores/editor-state.svelte';
@@ -50,15 +52,19 @@
 			: envelopeHexValue
 	);
 
+	function previewColumns() {
+		return { envelope: envelopeHexValue, noise: noiseValue, shape: envelopeShape };
+	}
+
 	function decoratePreviewPattern(pattern: Pattern) {
-		const pr = pattern.patternRows[0];
-		pr.envelopeValue = Math.max(0, Math.min(0xffff, envelopePeriod));
-		pr.noiseValue = parseClampedHex(noiseValue, 2, 0x1f);
-		pr.envelopeEffect = null;
-		const shapeValue = envelopeShape ? parseClampedHex(envelopeShape, 1, 15) : 0;
-		for (const channel of pattern.channels) {
-			channel.rows[0].envelopeShape = shapeValue;
-		}
+		applyAyPreviewColumns(pattern, previewColumns());
+	}
+
+	function setPreviewColumns(columns: Record<string, string>) {
+		envelopePeriod = parseClampedHex(columns.envelope ?? '', 4, 0xffff);
+		envelopeHexInput = columns.envelope ?? '0000';
+		noiseValue = columns.noise ?? '00';
+		envelopeShape = columns.shape ?? '';
 	}
 
 	function handleMidiNote(midiNote: number, velocity: number): boolean {
@@ -79,6 +85,8 @@
 		getPreviewChannelIndex: () => channelIndex,
 		getPreviewChannelLabels: () => channelLabels,
 		decoratePreviewPattern,
+		getColumns: previewColumns,
+		setColumns: setPreviewColumns,
 		onMidiNote: handleMidiNote
 	});
 
@@ -136,6 +144,7 @@
 			{/if}
 		</IconButton>
 		<span>Preview playground</span>
+		<PreviewSaveControls {playground} />
 	</div>
 	<div class="flex flex-wrap items-end gap-3 font-mono text-xs">
 		<div class="flex flex-col gap-0.5">

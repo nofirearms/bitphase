@@ -1,3 +1,4 @@
+import { normalizeInstrumentPreview } from '../../instrument/instrument-preview';
 import type { Chip } from '../../../chips/types';
 import { findModuleImporter, moduleImportAccept, unknownModuleMessage } from '../module-importers';
 import { Project, Table, normalizeInitialSpeed, normalizeTempo } from '../../../models/project';
@@ -368,6 +369,10 @@ function reconstructInstrument(data: FileRecord): Instrument {
 	}
 	if (typeof data.loop === 'number') {
 		legacy.loop = data.loop;
+	}
+	const preview = normalizeInstrumentPreview(data.preview);
+	if (preview) {
+		legacy.preview = preview;
 	}
 	const macros = parseInstrumentMacros(data.macros);
 	if (macros) {

@@ -1,4 +1,10 @@
-import { getContext } from 'svelte';
+import { getContext, untrack } from 'svelte';
+import {
+	clampPreviewSeconds,
+	DEFAULT_PREVIEW_SECONDS,
+	normalizeInstrumentPreview
+} from '../../services/instrument/instrument-preview';
+import { saveInstrumentPreview } from '../../services/instrument/save-instrument-preview';
 import type { Chip } from '../types';
 import type { Instrument, Pattern } from '../../models/song';
 import type { AudioService } from '../../services/audio/audio-service';
@@ -34,6 +40,8 @@ export type ChipPreviewPlaygroundOptions = {
 	getPreviewChannelLabels?: () => string[] | undefined;
 	decoratePreviewPattern?: (pattern: Pattern) => void;
 	onMidiNote?: (midiNote: number, velocity: number) => boolean;
+	getColumns?: () => Record<string, string>;
+	setColumns?: (columns: Record<string, string>) => void;
 };
 
 export function createChipPreviewPlayground(options: ChipPreviewPlaygroundOptions) {
@@ -46,6 +54,8 @@ export function createChipPreviewPlayground(options: ChipPreviewPlaygroundOption
 	let lastPlayedNotes = $state<string[]>(['C-4']);
 	let isPreviewPlaying = $state(false);
 	let noteInputEl = $state<HTMLDivElement | null>(null);
+	let duration = $state(DEFAULT_PREVIEW_SECONDS);
+	let loadedPreviewKey = '';
 
 	const containerContext: { audioService: AudioService } = getContext('container');
 	const audioService = containerContext.audioService;
@@ -212,6 +222,38 @@ export function createChipPreviewPlayground(options: ChipPreviewPlaygroundOption
 	const noteTitle = $derived(
 		`Click to focus, then use keyboard. Polyphony: ${maxPoly()} notes (${channelCount()} per chip), starting on the pattern channel under the cursor. Piano: Z–P, Q–I; A = OFF; letters = note with current octave. ${playbackShortcutDisplay} = toggle play.`
 	);
+
+	// Each instrument shows its own saved settings, or the defaults.
+	$effect(() => {
+		const preview = normalizeInstrumentPreview(currentInstrument()?.preview);
+		const key = `${options.getInstrumentId()}:${JSON.stringify(preview ?? null)}`;
+		if (key === loadedPreviewKey) return;
+		loadedPreviewKey = key;
+		untrack(() => {
+			table = preview?.table ?? '';
+			volume = preview?.volume ?? 'F';
+			left = preview?.left ?? 'F';
+			right = preview?.right ?? 'F';
+			duration = preview?.duration ?? DEFAULT_PREVIEW_SECONDS;
+			lastPlayedNotes = preview?.notes ?? ['C-4'];
+			options.setColumns?.(preview?.columns ?? {});
+		});
+	});
+
+	function saveToInstrument(): void {
+		const instrument = currentInstrument();
+		if (!instrument) return;
+		saveInstrumentPreview(instrument, {
+			notes: activeNotes.length > 0 ? activeNotes.map((n) => n.note) : [...lastPlayedNotes],
+			table,
+			volume,
+			left,
+			right,
+			duration: clampPreviewSeconds(duration),
+			columns: options.getColumns?.() ?? {}
+		});
+		audioService.updateInstruments(projectStore.instruments);
+	}
 
 	$effect(() => {
 		if (isDisabled && !wasPlaying) {
@@ -470,6 +512,13 @@ export function createChipPreviewPlayground(options: ChipPreviewPlaygroundOption
 		get noteTitle() {
 			return noteTitle;
 		},
+		get duration() {
+			return duration;
+		},
+		set duration(value: number) {
+			duration = value;
+		},
+		saveToInstrument,
 		togglePreviewPlaying,
 		handleNoteKeyDown,
 		handleNoteKeyUp,

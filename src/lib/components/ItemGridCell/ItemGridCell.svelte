@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import IconCarbonCopy from '~icons/carbon/copy';
+	import IconCarbonPlay from '~icons/carbon/play';
 	import IconCarbonTrashCan from '~icons/carbon/trash-can';
 	import { OverlayIconButton } from '../OverlayIconButton';
 	import {
@@ -24,6 +25,7 @@
 		onDoubleClick,
 		onCopy,
 		onRemove,
+		onPreview,
 		showCopy = true,
 		showRemove = true,
 		edit
@@ -42,6 +44,7 @@
 		onDoubleClick: () => void;
 		onCopy: (event: MouseEvent) => void;
 		onRemove: (event: MouseEvent) => void;
+		onPreview?: () => void;
 		showCopy?: boolean;
 		showRemove?: boolean;
 		edit: Snippet;
@@ -71,11 +74,22 @@
 		{#if accentColor}
 			<div class="absolute inset-x-0 top-0 h-0.5" style:background={accentColor}></div>
 		{/if}
+		{#if onPreview}
+			<div
+				class="absolute top-1 left-1 z-10 flex opacity-0 transition-opacity group-hover:opacity-100">
+				<OverlayIconButton icon={IconCarbonPlay} title="Preview sound" onclick={onPreview} />
+			</div>
+		{/if}
 		<button
 			type="button"
 			class="flex h-full w-full shrink-0 cursor-pointer flex-col items-center justify-center p-3 {bgClass}"
 			onclick={onSelect}
-			ondblclick={onDoubleClick}>
+			ondblclick={onDoubleClick}
+			oncontextmenu={(event) => {
+				if (!onPreview) return;
+				event.preventDefault();
+				onPreview();
+			}}>
 			<span class="font-mono text-xs font-semibold {itemGridIdTextClass(isSelected, isUsed)}">
 				{idLabel}
 			</span>

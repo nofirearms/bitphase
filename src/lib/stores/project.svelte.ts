@@ -1,3 +1,4 @@
+import { loopRegionStore } from './loop-region.svelte';
 import type { Song, Instrument, Pattern, SongSequence } from '../models/song';
 import {
 	DEFAULT_PATTERN_LENGTH,
@@ -572,6 +573,7 @@ class ProjectStore {
 	applyProject(project: Project): void {
 		undoRedoStore.clear();
 		channelMuteStore.clear();
+		loopRegionStore.clear();
 		const firstSong = project.songs[0];
 		this.settings = {
 			title: project.name,

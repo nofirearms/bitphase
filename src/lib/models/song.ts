@@ -1,3 +1,4 @@
+import type { InstrumentPreview } from '../services/instrument/instrument-preview';
 import type { ChipSchema, ChipField, ChipSettingsTarget } from '../chips/base/schema';
 import { getDefaultForFieldType, resolveSchemaForSettings } from '../chips/base/schema';
 import { DEFAULT_CHIP_TYPE } from '../chips/chip-registration';
@@ -56,6 +57,7 @@ class Note {
 }
 
 class Instrument {
+	preview?: InstrumentPreview;
 	id: string;
 	songIndex?: number;
 	chipType: string;

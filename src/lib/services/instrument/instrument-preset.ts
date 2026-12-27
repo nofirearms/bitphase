@@ -1,3 +1,4 @@
+import { normalizeInstrumentPreview } from './instrument-preview';
 import { Instrument } from '../../models/song';
 import { cloneInstrumentMacros, parseInstrumentMacros } from '../../chips/base/instrument-macros';
 import type { InstrumentMacros } from '../../chips/base/instrument-macros';
@@ -26,6 +27,9 @@ export function serializeInstrumentPreset(instrument: Instrument): InstrumentPre
 		name: instrument.name,
 		...(instrument.color ? { color: instrument.color } : {}),
 		...(macros ? { macros } : {}),
+		...(instrument.preview
+			? { preview: normalizeInstrumentPreview(instrument.preview) }
+			: {}),
 		...extras
 	};
 }
@@ -54,6 +58,7 @@ export function parseInstrumentPreset(parsed: unknown): InstrumentPresetPayload 
 		name: record.name != null ? String(record.name) : '',
 		...(color ? { color } : {}),
 		...(macros ? { macros } : {}),
+		...(record.preview ? { preview: normalizeInstrumentPreview(record.preview) } : {}),
 		...extras
 	};
 }
@@ -67,6 +72,10 @@ export function instrumentFromPreset(
 	if (payload.color) {
 		const color = parseHexColor(payload.color);
 		if (color) instrument.color = color;
+	}
+	const preview = normalizeInstrumentPreview(payload.preview);
+	if (preview) {
+		instrument.preview = preview;
 	}
 	const macros = cloneInstrumentMacros(payload.macros);
 	if (macros) {

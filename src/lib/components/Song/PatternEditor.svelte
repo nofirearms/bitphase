@@ -7,6 +7,7 @@
 	import type { AudioService } from '../../services/audio/audio-service';
 	import type { Chip } from '../../chips/types';
 	import { getColors } from '../../utils/colors';
+	import { loopRegionStore } from '../../stores/loop-region.svelte';
 	import { getFonts } from '../../utils/fonts';
 	import { setupCanvas as setupCanvasUtil } from '../../utils/canvas-utils';
 	import { getContext, untrack } from 'svelte';
@@ -1179,9 +1180,36 @@
 		transportPlaySelection(transportTarget(), bounds.minRow, bounds.maxRow);
 	}
 
+	function loopRows(): { startRow: number; endRow: number } | null {
+		if (!currentPattern) return null;
+		return loopRegionStore.rowsFor(
+			currentPattern.id,
+			currentPattern.length,
+			projectStore.independentOrders ? songIndex : undefined
+		);
+	}
+
+	/** Makes the selection the loop. Without a selection it removes the loop. */
+	export function loopSelection() {
+		const bounds = hasSelection() ? getSelectionBounds() : null;
+		if (!bounds || !currentPattern) {
+			loopRegionStore.clear();
+			return;
+		}
+		loopRegionStore.set({
+			songIndex: projectStore.independentOrders ? songIndex : undefined,
+			patternId: currentPattern.id,
+			startRow: bounds.minRow,
+			endRow: bounds.maxRow
+		});
+	}
+
 	export function togglePatternPlayback() {
+		const loop = loopRows();
 		if (services.audioService.playing) {
 			services.audioService.stop();
+		} else if (loop) {
+			transportPlaySelection(transportTarget(), loop.startRow, loop.endRow);
 		} else if (hasSelection()) {
 			playSelection();
 		} else {
@@ -1467,6 +1495,16 @@
 		};
 	}
 
+	// Bright enough to stand out on light and dark themes.
+	const LOOP_MARKER_COLOR = '#f59e0b';
+
+	$effect(() => {
+		loopRegionStore.current;
+		untrack(() => {
+			if (ctx && renderer) draw();
+		});
+	});
+
 	function drawPatternGrid(): void {
 		if (!ctx || !renderer || !textParser) return;
 		if (document.hidden) return;
@@ -1541,6 +1579,12 @@
 					selectionStartCol,
 					selectionEndCol
 				});
+
+				const loop = isCurrentPattern ? loopRows() : null;
+				if (loop && row.rowIndex >= loop.startRow && row.rowIndex <= loop.endRow) {
+					ctx.fillStyle = LOOP_MARKER_COLOR;
+					ctx.fillRect(0, y, 4, lineHeight);
+				}
 			}
 		}
 

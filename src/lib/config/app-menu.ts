@@ -85,7 +85,12 @@ export function buildMenuItems(
 		},
 		{
 			label: 'Edit',
-			items: buildEditMenuItems()
+			items: [
+				...buildEditMenuItems(),
+				{ label: 'divider', type: 'divider' },
+				{ label: 'Loop selection', type: 'normal', action: 'loop-selection' },
+				{ label: 'Clear loop', type: 'normal', action: 'clear-loop' }
+			]
 		},
 		{
 			label: 'View',

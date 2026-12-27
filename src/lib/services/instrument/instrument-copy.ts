@@ -2,6 +2,7 @@ import { Instrument } from '../../models/song';
 import { cloneInstrumentMacros } from '../../chips/base/instrument-macros';
 import { getInstrumentSpec } from '../../chips/instrument-registry';
 import { resolveInstrumentChipType } from './instrument-filter';
+import { normalizeInstrumentPreview } from './instrument-preview';
 
 export function cloneInstrument(
 	source: Instrument,
@@ -14,6 +15,10 @@ export function cloneInstrument(
 	}
 	if (source.color) {
 		cloned.color = source.color;
+	}
+	const preview = normalizeInstrumentPreview(source.preview);
+	if (preview) {
+		cloned.preview = preview;
 	}
 	const macros = cloneInstrumentMacros(source.macros);
 	if (macros) {

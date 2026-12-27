@@ -47,6 +47,7 @@
 		serializeInstrumentPreset,
 		type InstrumentPresetPayload
 	} from '../../services/instrument/instrument-preset';
+	import { playInstrumentPreview } from '../../services/instrument/instrument-preview-player';
 	import { editorStateStore } from '../../stores/editor-state.svelte';
 	import SongBankTabs from '../Song/SongBankTabs.svelte';
 	import { defaultInstrumentName } from '../../chips/ay/pt3-names';
@@ -595,6 +596,8 @@
 										showCopy={hasSongs}
 										showRemove={hasSongs && chipInstruments.length > 1}
 										onSelect={() => (selectedInstrumentIndex = index)}
+										onPreview={() =>
+											playInstrumentPreview(services.audioService, instrument)}
 										onDoubleClick={() => {
 											if (hasSongs) startEditingInstrumentId(index);
 										}}

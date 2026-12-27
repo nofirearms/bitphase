@@ -1,3 +1,4 @@
+import { loopRegionStore } from '../../stores/loop-region.svelte';
 import type { Project } from '../../models/project';
 import { Pattern } from '../../models/song';
 import { undoRedoStore } from '../../stores/undo-redo.svelte';
@@ -11,6 +12,8 @@ import {
 	ACTION_PLAY_PATTERN,
 	ACTION_PLAY_SELECTION,
 	ACTION_PLAY_TRACK,
+	ACTION_LOOP_SELECTION,
+	ACTION_CLEAR_LOOP,
 	ACTION_TOGGLE_AUTO_ENVELOPE,
 	ACTION_TOGGLE_ENVELOPE_AS_NOTE,
 	ACTION_TOGGLE_PLAYBACK,
@@ -202,6 +205,16 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 				} else {
 					patternEditor?.togglePatternPlayback?.();
 				}
+				return;
+			}
+
+			if (data.action === ACTION_LOOP_SELECTION) {
+				patternEditor?.loopSelection?.();
+				return;
+			}
+
+			if (data.action === ACTION_CLEAR_LOOP) {
+				loopRegionStore.clear();
 				return;
 			}
 

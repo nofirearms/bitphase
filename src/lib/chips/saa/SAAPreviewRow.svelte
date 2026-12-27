@@ -13,6 +13,7 @@
 	import IconCarbonPlay from '~icons/carbon/play';
 	import IconCarbonPauseFilled from '~icons/carbon/pause-filled';
 	import { IconButton } from '../../components/IconButton';
+	import PreviewSaveControls from '../base/PreviewSaveControls.svelte';
 
 	let {
 		chip,
@@ -48,7 +49,13 @@
 		getInstrumentId: () => instrumentId,
 		getPreviewChannelIndex: () => channelIndex,
 		getPreviewChannelLabels: () => channelLabels,
-		decoratePreviewPattern
+		decoratePreviewPattern,
+		getColumns: () => ({ noise, envelope, clockNote }),
+		setColumns: (columns) => {
+			noise = columns.noise ?? '';
+			envelope = columns.envelope ?? '';
+			clockNote = columns.clockNote ?? '';
+		}
 	});
 
 	function handleClockKeyDown(event: KeyboardEvent) {
@@ -124,6 +131,7 @@
 			{/if}
 		</IconButton>
 		<span>Preview playground</span>
+		<PreviewSaveControls {playground} />
 	</div>
 	<div class="flex flex-wrap items-end gap-3 font-mono text-xs">
 		<div class="flex flex-col gap-0.5">
