@@ -5,7 +5,7 @@ self.addEventListener('install', (event) => {
 	extendable.waitUntil(
 		caches
 			.open(CACHE_BUCKET)
-			.then((cache) => cache.add('/index.html'))
+			.then((cache) => cache.add('./index.html'))
 			.then(() => self.skipWaiting())
 	);
 });
@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
 	const fetchEvent = /** @type {FetchEvent} */ (event);
 	const url = new URL(fetchEvent.request.url);
-	if (url.origin === self.location.origin && url.pathname.startsWith('/docs')) {
+	if (url.origin === self.location.origin && url.pathname.startsWith(new URL('./docs', self.location.href).pathname)) {
 		return;
 	}
 

@@ -119,7 +119,8 @@ function serveDocsInDev() {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-	base: '/',
+	// GitHub Pages serves a project site from a subfolder, e.g. /bitphase/.
+	base: process.env.BASE_PATH ?? '/',
 	assetsInclude: ['**/*.wasm'],
 	build: {
 		target: 'esnext',

@@ -61,6 +61,8 @@ jobs:
         run: pnpm install --no-frozen-lockfile
 
       - name: Build Svelte app
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
         run: |
           source $EMSDK/emsdk_env.sh
           export PATH=$EMSDK/upstream/emscripten:$PATH

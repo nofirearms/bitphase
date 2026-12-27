@@ -5,7 +5,7 @@ const isDesktopBuild = process.argv.some((argument) => argument.includes('dist-d
 export default defineConfig({
 	title: 'Bitphase',
 	description: 'Documentation for the Bitphase chiptune tracker',
-	base: '/docs/',
+	base: `${process.env.BASE_PATH ?? '/'}docs/`,
 	outDir: '../dist/docs',
 	cleanUrls: false,
 	appearance: 'dark',

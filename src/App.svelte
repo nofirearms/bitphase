@@ -66,7 +66,7 @@
 	$effect(() => {
 		if (desktop || !('serviceWorker' in navigator)) return;
 		const register = () => {
-			void navigator.serviceWorker.register('/sw.js');
+			void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
 		};
 		if (document.readyState === 'complete') {
 			register();
@@ -95,7 +95,7 @@
 
 	async function openDocumentation(): Promise<void> {
 		if (desktop) await invoke('open_documentation');
-		else window.open('/docs/', '_blank', 'noopener,noreferrer');
+		else window.open(`${import.meta.env.BASE_URL}docs/`, '_blank', 'noopener,noreferrer');
 	}
 
 	let desktopUpdateCheck: Promise<() => Promise<void>> | null = null;

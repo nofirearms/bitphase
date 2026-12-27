@@ -72,7 +72,7 @@
 			Credits
 		</button>
 		<a
-			href="/THIRD_PARTY_NOTICES.txt"
+			href="{import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt"
 			target="_blank"
 			rel="noopener noreferrer"
 			class="text-[var(--color-app-text-secondary)] hover:text-[var(--color-app-text-primary)] hover:underline">
