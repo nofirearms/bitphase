@@ -137,6 +137,7 @@
 		transportPlayFromCursor,
 		transportPlayFromPosition,
 		transportPlayPattern,
+		transportPlaySelection,
 		transportTogglePlayback
 	} from '../../services/audio/song-transport';
 	import {
@@ -1079,6 +1080,7 @@
 				onLanesStart?.({ songIndex, orderIndex, row });
 				services.audioService.playFromRow(row, orderIndex, getSpeed, {
 					...options,
+					loopChipIndex: songIndex,
 					getPositionForChip: (index) => lanePosition(index, orderIndex, row),
 					loopTicks: patternOnly
 						? new SequenceClock(
@@ -1166,6 +1168,15 @@
 
 	export function playPattern() {
 		transportPlayPattern(transportTarget());
+	}
+
+	export function playSelection() {
+		const bounds = getSelectionBounds();
+		if (!bounds) {
+			playPattern();
+			return;
+		}
+		transportPlaySelection(transportTarget(), bounds.minRow, bounds.maxRow);
 	}
 
 	export function togglePlayback() {

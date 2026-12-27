@@ -80,14 +80,14 @@ After install, launch Bitphase from your dock or app list like a normal applicat
 
 Regardless whether you built your own instance or you went to bitphase.app, you are presented with the following:
 
-| Area                  | What it’s for                                     |
-| --------------------- | ------------------------------------------------- |
-| Pattern editor        | Enter notes, table arpeggios, volumes and effects |
+| Area                  | What it’s for                                                               |
+| --------------------- | --------------------------------------------------------------------------- |
+| Pattern editor        | Enter notes, table arpeggios, volumes and effects                           |
 | Piano roll            | Same song data on a pitch grid. Experimental; see [Piano roll](/piano-roll) |
-| Order list            | Arrange which patterns play, and in what order    |
-| Instruments           | Edit sound and behavior settings for instruments  |
-| Tables                | Tables used by instruments and effects            |
-| Song / project fields | Title, author, chip settings and more             |
+| Order list            | Arrange which patterns play, and in what order                              |
+| Instruments           | Edit sound and behavior settings for instruments                            |
+| Tables                | Tables used by instruments and effects                                      |
+| Song / project fields | Title, author, chip settings and more                                       |
 
 ## Create a project
 
@@ -122,6 +122,7 @@ Use **File → New → Song** to add another song for a chosen chip without star
 | Play / pause           | `Space`          |
 | Play from beginning    | `F5`             |
 | Play pattern (loop)    | `F6`             |
+| Play selection (loop)  | `Shift+F6`       |
 | Play from cursor       | `F7`             |
 | Play solo / unmute all | `F8`             |
 

@@ -60,6 +60,7 @@ export type MixerSlotCommand =
 			speed?: number | null;
 			carry?: PlaybackCarryState | null;
 			loopTicks?: number;
+			loopEndRow?: number;
 	  }
 	| { type: 'stop' }
 	| { type: 'update_order'; order: number[]; loopPointId: number; independent?: boolean }

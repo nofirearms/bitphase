@@ -7,6 +7,8 @@ class SongTimeline {
 		this.independent = false;
 		/** @type {{ orderIndex: number, row: number, ticks: number, elapsed: number } | null} */
 		this.loopRegion = null;
+		/** @type {{ orderIndex: number, startRow: number, endRow: number, speed: number } | null} */
+		this.loopRows = null;
 		this.currentPatternOrderIndex = 0;
 		this.loopPointId = 0;
 		this.intFrequency = DEFAULT_SONG_HZ;
@@ -37,11 +39,27 @@ class SongTimeline {
 		this.songEnded = false;
 		this._songEndRow = -1;
 		this.loopRegion = null;
+		this.loopRows = null;
 		this._setupTempo();
 	}
 
 	setLoopRegion(orderIndex, row, ticks) {
 		this.loopRegion = ticks > 0 ? { orderIndex, row, ticks, elapsed: 0 } : null;
+	}
+
+	/** Loops rows startRow..endRow (inclusive) of one order position. */
+	setLoopRows(orderIndex, startRow, endRow) {
+		this.loopRows =
+			endRow >= startRow ? { orderIndex, startRow, endRow, speed: this.currentSpeed } : null;
+	}
+
+	_restartLoopRows(leaderPatternLength) {
+		const loop = this.loopRows;
+		if (!loop || loop.orderIndex !== this.currentPatternOrderIndex) return false;
+		if (this.currentRow <= loop.endRow && this.currentRow < leaderPatternLength) return false;
+		this.currentRow = loop.startRow;
+		this.setSpeed(loop.speed);
+		return true;
 	}
 
 	_restartLoopRegion() {
@@ -172,6 +190,7 @@ class SongTimeline {
 		}
 		this.currentTick = 0;
 		this.currentRow++;
+		if (this._restartLoopRows(len)) return false;
 		if (this.currentRow >= len) {
 			this.currentRow = 0;
 			this.currentPatternOrderIndex++;

@@ -139,7 +139,7 @@ export class WorkletSlotBase {
 		this._afterPlaybackPositionSet(state.timeline.currentRow);
 	}
 
-	handlePlayFromRow({ row, patternOrderIndex, speed, carry, loopTicks }) {
+	handlePlayFromRow({ row, patternOrderIndex, speed, carry, loopTicks, loopEndRow }) {
 		if (!this._isReadyForPlayback()) {
 			console.warn('Play aborted: worklet slot not ready');
 			return;
@@ -165,6 +165,10 @@ export class WorkletSlotBase {
 		state.timeline.currentRow = row;
 		if (loopTicks > 0) {
 			state.timeline.setLoopRegion(state.timeline.currentPatternOrderIndex, row, loopTicks);
+		}
+
+		if (loopEndRow !== undefined) {
+			state.timeline.setLoopRows(state.timeline.currentPatternOrderIndex, row, loopEndRow);
 		}
 
 		this.timelinePattern.postPositionUpdate();

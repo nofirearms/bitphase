@@ -149,7 +149,8 @@ export abstract class MixerWorkletChipProcessor<TChipCommand extends MixerChipCo
 		patternOrderIndex?: number,
 		speed?: number | null,
 		carry?: PlaybackCarryState | null,
-		loopTicks?: number
+		loopTicks?: number,
+		loopEndRow?: number
 	): void {
 		this.bridge.sendCommand({
 			type: 'play_from_row',
@@ -157,7 +158,8 @@ export abstract class MixerWorkletChipProcessor<TChipCommand extends MixerChipCo
 			patternOrderIndex,
 			speed,
 			carry,
-			loopTicks
+			loopTicks,
+			loopEndRow
 		});
 	}
 

@@ -10,14 +10,15 @@ Shortcuts are customizable under **Settings → Keyboard**. Defaults below use `
 
 ## Playback
 
-| Action                  | Default |
-| ----------------------- | ------- |
-| Play / Pause            | `Space` |
-| Play from beginning     | `F5`    |
-| Play pattern (loop)     | `F6`    |
-| Play from cursor        | `F7`    |
-| Play from cursor (hold) | `Enter` |
-| Play solo / Unmute all  | `F8`    |
+| Action                  | Default    |
+| ----------------------- | ---------- |
+| Play / Pause            | `Space`    |
+| Play from beginning     | `F5`       |
+| Play pattern (loop)     | `F6`       |
+| Play selection (loop)   | `Shift+F6` |
+| Play from cursor        | `F7`       |
+| Play from cursor (hold) | `Enter`    |
+| Play solo / Unmute all  | `F8`       |
 
 ## Editing
 
@@ -62,9 +63,9 @@ Shortcuts are customizable under **Settings → Keyboard**. Defaults below use `
 
 ## Panels
 
-| Action               | Default |
-| -------------------- | ------- |
-| Toggle expand panel  | `Mod+\` |
+| Action              | Default |
+| ------------------- | ------- |
+| Toggle expand panel | `Mod+\` |
 
 Works from the pattern editor too. Expands/collapses the instruments & tables side panel. `Escape` also collapses when expanded.
 
@@ -102,13 +103,13 @@ MIDI keyboards can also enter notes when MIDI input is enabled in settings.
 
 The [piano roll](/piano-roll) is experimental. Once it is open, these shortcuts apply on the grid:
 
-| Action                         | Default                          |
-| ------------------------------ | -------------------------------- |
-| Play / pause                   | `Space`                          |
-| Move the selected note         | Arrow keys                       |
-| Move the selected note an octave | `Shift` + `↑` / `↓`            |
-| Delete the selection           | `Delete` / `Backspace`           |
-| Copy / cut / paste             | `Mod+C` / `Mod+X` / `Mod+V`      |
-| Select visible notes           | `Mod+A`                          |
+| Action                           | Default                     |
+| -------------------------------- | --------------------------- |
+| Play / pause                     | `Space`                     |
+| Move the selected note           | Arrow keys                  |
+| Move the selected note an octave | `Shift` + `↑` / `↓`         |
+| Delete the selection             | `Delete` / `Backspace`      |
+| Copy / cut / paste               | `Mod+C` / `Mod+X` / `Mod+V` |
+| Select visible notes             | `Mod+A`                     |
 
 Note keys use the same piano layout as the pattern editor, and land on the current row.

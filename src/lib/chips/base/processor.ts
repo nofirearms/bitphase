@@ -61,7 +61,8 @@ export interface ChipProcessor
 		patternOrderIndex?: number,
 		speed?: number | null,
 		carry?: PlaybackCarryState | null,
-		loopTicks?: number
+		loopTicks?: number,
+		loopEndRow?: number
 	): void;
 	stop(): void;
 	updateOrder(order: number[], loopPointId: number, independent?: boolean): void;

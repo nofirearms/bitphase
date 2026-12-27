@@ -23,6 +23,7 @@ export interface PatternEditorRef {
 	playFromCursor?(): void;
 	resetToBeginning?(): void;
 	playPattern?(): void;
+	playSelection?(): void;
 	hasSelection?(): boolean;
 	applyScript?(result: unknown): void;
 	changeSelectionInstrument?(instrument: number): void;

@@ -9,6 +9,7 @@ import {
 	ACTION_PLAY_FROM_CURSOR,
 	ACTION_PLAY_FROM_ROW,
 	ACTION_PLAY_PATTERN,
+	ACTION_PLAY_SELECTION,
 	ACTION_TOGGLE_AUTO_ENVELOPE,
 	ACTION_TOGGLE_ENVELOPE_AS_NOTE,
 	ACTION_TOGGLE_PLAYBACK,
@@ -203,6 +204,14 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 					ctx.container.audioService.stop();
 				}
 				patternEditor?.playPattern?.();
+				return;
+			}
+
+			if (data.action === 'playSelection' || data.action === ACTION_PLAY_SELECTION) {
+				if (ctx.container.audioService.playing) {
+					ctx.container.audioService.stop();
+				}
+				patternEditor?.playSelection?.();
 				return;
 			}
 

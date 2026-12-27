@@ -110,6 +110,40 @@ export function transportPlayPattern(target: SongTransportTarget): boolean {
 	}
 }
 
+export function transportPlaySelection(
+	target: SongTransportTarget,
+	startRow: number,
+	endRow: number
+): boolean {
+	if (!target.audioReady) {
+		console.warn(AUDIO_UNAVAILABLE);
+		return false;
+	}
+
+	try {
+		if (!target.hasPattern) {
+			console.warn(NO_PATTERN);
+			return false;
+		}
+
+		target.initPlayback();
+		target.follow.discardPending();
+		target.follow.clearGate();
+		target.markPlaying();
+		target.playFromRow(
+			startRow,
+			target.orderIndex,
+			target.getSpeedForPlayPattern ?? target.fallbackSpeed,
+			{ ...target.buildCarry(target.orderIndex, startRow), loopEndRow: endRow }
+		);
+		return true;
+	} catch (error) {
+		console.error('Error during selection playback:', error);
+		target.stop();
+		return false;
+	}
+}
+
 export function transportTogglePlayback(target: SongTransportTarget): boolean {
 	if (!target.audioReady) {
 		console.warn(AUDIO_UNAVAILABLE);

@@ -7,6 +7,7 @@
 	import IconCarbonSkipBackFilled from '~icons/carbon/skip-back-filled';
 	import IconCarbonPlay from '~icons/carbon/play';
 	import IconCarbonRepeat from '~icons/carbon/repeat';
+	import IconCarbonRepeatOne from '~icons/carbon/repeat-one';
 	import IconCarbonLayers from '~icons/carbon/layers';
 	import IconCarbonArrowDown from '~icons/carbon/arrow-down';
 	import IconCarbonVolumeMute from '~icons/carbon/volume-mute';
@@ -315,6 +316,10 @@
 			icon={IconCarbonRepeat}
 			title="Play pattern (loop)"
 			onclick={() => onAction?.({ action: 'playPattern' })} />
+		<IconButton
+			icon={IconCarbonRepeatOne}
+			title="Play selection (loop)"
+			onclick={() => onAction?.({ action: 'playSelection' })} />
 		<IconButton
 			icon={IconCarbonSkipBackFilled}
 			title="Play from beginning"

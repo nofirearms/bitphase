@@ -17,6 +17,10 @@ export interface PlayFromRowOptions {
 	getCarryForChip?: (chipIndex: number) => PlaybackCarryState | null;
 	getPositionForChip?: (chipIndex: number) => { row: number; orderIndex: number };
 	loopTicks?: number;
+	/** Last row (inclusive) of a row loop that starts at the playback row. */
+	loopEndRow?: number;
+	/** Limits the row loop to one chip when songs have independent orders. */
+	loopChipIndex?: number;
 }
 
 export class AudioService {
@@ -321,7 +325,10 @@ export class AudioService {
 				position?.orderIndex ?? patternOrderIndex,
 				speed ?? undefined,
 				chipCarry,
-				options?.loopTicks
+				options?.loopTicks,
+				options?.loopChipIndex === undefined || options.loopChipIndex === index
+					? options?.loopEndRow
+					: undefined
 			);
 		});
 	}
