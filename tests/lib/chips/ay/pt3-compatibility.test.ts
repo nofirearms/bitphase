@@ -50,6 +50,23 @@ it('blocks unsupported content even in patterns outside the order', () => {
 	]);
 });
 
+it.each([NoteName.Lowest, NoteName.Highest])('blocks note %i, which PT3 cannot hold', (name) => {
+	const song = new Song(AY_CHIP_SCHEMA);
+	song.chipType = 'ay';
+	song.patterns[0].channels[0].rows[0].note = new Note(name, 0);
+
+	expect(
+		getPt3CompatibilityIssues({
+			songs: [song],
+			patterns: [song.patterns],
+			patternOrder: [0],
+			instruments: [],
+			tables: [],
+			settings: {}
+		})
+	).toEqual(['Replace 0-0 and H-H notes with PT3-compatible notes.']);
+});
+
 it('hides the global effect column and reads channel slides as shared envelope effects', () => {
 	expect(AY_PT3_PATTERN_SCHEMA.globalTemplate).toBe('{envelopeValue} {noiseValue}');
 	expect(AY_PT3_PATTERN_SCHEMA.globalFields?.envelopeEffect).toBeUndefined();
@@ -211,7 +228,7 @@ it('describes columns and commands with their PT3 meaning', () => {
 	const speed = new Effect(EffectType.Speed, 0, 6);
 	const portamento = new Effect(EffectType.Portamento, 3, 15);
 	expect(hints.describeEffect?.(speed)).toBe('B.XY: Speed (XY: ticks)');
-	expect(hints.describeEffect?.(portamento)).toBe('3XYZ: Portamento (X: delay; YZ: speed)');
+	expect(hints.describeEffect?.(portamento)).toBe('3XYZ: Portamento (X: step length; YZ: speed)');
 });
 
 it('starts mid-song without an envelope slide that a later channel cancels', () => {

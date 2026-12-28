@@ -23,6 +23,15 @@ export interface PlayFromRowOptions {
 	loopChipIndex?: number;
 }
 
+/**
+ * iPhones mute web audio with the ring switch unless the page says that it plays media. Call it
+ * before the audio starts, because a change while it runs makes iOS set up its output again.
+ */
+function playThroughSilentSwitch(): void {
+	const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+	if (audioSession) audioSession.type = 'playback';
+}
+
 export class AudioService {
 	private _audioContext: AudioContext | null = new AudioContext();
 	private _isPlaying = false;
@@ -44,9 +53,21 @@ export class AudioService {
 	chipProcessors: ChipProcessor[] = [];
 	private ui: AudioUiHost = silentAudioUiHost;
 	private readonly resumeAudioContext = () => {
-		void this._audioContext?.resume();
+		const context = this._audioContext;
+		if (!context || context.state === 'running' || context.state === 'closed') return;
+		playThroughSilentSwitch();
+		context.resume().catch(() => undefined);
 	};
-	private readonly resumeEvents = ['keydown', 'mousedown', 'touchstart', 'touchend'] as const;
+	private readonly resumeOnReturn = () => {
+		if (!document.hidden && this._isPlaying) this.resumeAudioContext();
+	};
+	private readonly resumeEvents = [
+		'keydown',
+		'mousedown',
+		'touchstart',
+		'touchend',
+		'click'
+	] as const;
 
 	attachUi(host: AudioUiHost): void {
 		this.ui = host;
@@ -60,8 +81,9 @@ export class AudioService {
 
 			if (typeof document !== 'undefined') {
 				for (const eventName of this.resumeEvents) {
-					document.addEventListener(eventName, this.resumeAudioContext, { once: true });
+					document.addEventListener(eventName, this.resumeAudioContext);
 				}
+				document.addEventListener('visibilitychange', this.resumeOnReturn);
 			}
 		}
 	}
@@ -288,6 +310,7 @@ export class AudioService {
 	play(initialSpeeds?: number[]) {
 		if (this._isPlaying) return;
 
+		this.resumeAudioContext();
 		this._isPlaying = true;
 		this.ui.setPlaying(true);
 		this._previewChipIndices.clear();
@@ -308,6 +331,7 @@ export class AudioService {
 	) {
 		if (this._isPlaying) return;
 
+		this.resumeAudioContext();
 		this._isPlaying = true;
 		this.ui.setPlaying(true);
 		this._previewChipIndices.clear();
@@ -417,6 +441,7 @@ export class AudioService {
 			for (const eventName of this.resumeEvents) {
 				document.removeEventListener(eventName, this.resumeAudioContext);
 			}
+			document.removeEventListener('visibilitychange', this.resumeOnReturn);
 		}
 		if (this._isPlaying) {
 			this.stop();

@@ -5,7 +5,14 @@ import {
 	Instrument as InstrumentModel,
 	tempoForInterruptFrequency
 } from '../models/song';
-import { Project, Table, normalizeInitialSpeed, normalizeTempo } from '../models/project';
+import { COMMAND_DELAY_STYLE_SETTING, CommandDelayStyle } from '../models/command-delay-style';
+import {
+	Project,
+	Table,
+	normalizeInitialSpeed,
+	normalizeNotes,
+	normalizeTempo
+} from '../models/project';
 import {
 	filterInstrumentsForActiveChipTypes,
 	resolveInstrumentChipType
@@ -29,6 +36,7 @@ import {
 	writeNotesForPt3Instruments
 } from '../chips/ay/pt3-instruments';
 import { schemaForChip } from '../chips/chip-schemas';
+import { writeExplicitSlideDelays } from '../services/pattern/zero-delay-slides';
 import { planChannelLayoutChange } from '../services/project/channel-layout';
 import { renameDefaultItems } from '../chips/ay/pt3-names';
 import {
@@ -71,6 +79,7 @@ class ProjectStore {
 	settings = $state<Record<string, unknown>>({
 		title: '',
 		author: '',
+		notes: '',
 		initialSpeed: 3,
 		tempo: 0,
 		interruptFrequency: 50,
@@ -130,6 +139,50 @@ class ProjectStore {
 
 	get pt3Mode(): boolean {
 		return this.songs.some(isPt3Song);
+	}
+
+	get commandDelayStyle(): CommandDelayStyle {
+		return this.songs[0]?.commandDelayStyle ?? CommandDelayStyle.Bitphase;
+	}
+
+	setCommandDelayStyle(style: CommandDelayStyle): void {
+		if (this.pt3Mode || this.commandDelayStyle === style) return;
+		const diffs = this.songs.map((song, index) =>
+			this.createSetDiff(
+				['songs', index, COMMAND_DELAY_STYLE_SETTING],
+				song.commandDelayStyle,
+				style
+			)
+		);
+		for (const song of this.songs) song.commandDelayStyle = style;
+		this.touchSongs();
+		this.recordHistory(
+			{
+				type: 'settings.update',
+				label: 'Update Commands delay style',
+				affectedDomains: ['songs']
+			},
+			diffs
+		);
+	}
+
+	get notes(): string {
+		return normalizeNotes(this.settings.notes);
+	}
+
+	setNotes(value: string): void {
+		const before = this.notes;
+		const after = normalizeNotes(value);
+		if (before === after) return;
+		this.settings.notes = after;
+		this.recordHistory(
+			{
+				type: 'settings.update',
+				label: 'Update notes',
+				affectedDomains: ['settings']
+			},
+			[this.createSetDiff(['settings', 'notes'], before, after)]
+		);
 	}
 
 	get independentOrders(): boolean {
@@ -280,6 +333,13 @@ class ProjectStore {
 		);
 	}
 
+	private useVortexTrackerDelays(): void {
+		if (this.commandDelayStyle === CommandDelayStyle.Bitphase) {
+			this.patterns.forEach(writeExplicitSlideDelays);
+		}
+		for (const song of this.songs) song.commandDelayStyle = CommandDelayStyle.VortexTracker;
+	}
+
 	setPt3Mode(enabled: boolean): boolean {
 		const song = this.songs.find((item) => item.chipType === 'ay');
 		if (!song || this.pt3Mode === enabled) return false;
@@ -305,7 +365,10 @@ class ProjectStore {
 		const beforeSettings = this.settings;
 		const beforePatterns = this.cloneForHistory(this.patterns);
 		const { patternOrder, loopPointId, patternOrderColors } = this;
-		if (enabled) this.settings = this.pt3ActivationSettings();
+		if (enabled) {
+			this.settings = this.pt3ActivationSettings();
+			this.useVortexTrackerDelays();
+		}
 		const convertNoise = enabled ? writeHeldNoiseForPt3 : writeExplicitZeroNoise;
 		const convertInstruments = enabled
 			? writeNotesForPt3Instruments
@@ -578,6 +641,7 @@ class ProjectStore {
 		this.settings = {
 			title: project.name,
 			author: project.author,
+			notes: project.notes,
 			initialSpeed: normalizeInitialSpeed(project.initialSpeed),
 			tempo: normalizeTempo(project.tempo),
 			interruptFrequency:
@@ -616,7 +680,8 @@ class ProjectStore {
 			this.patternOrderColors,
 			this.instruments,
 			this.getInitialSpeed(),
-			this.getTempo()
+			this.getTempo(),
+			this.notes
 		);
 	}
 

@@ -1,3 +1,5 @@
+import type { CommandDelayStyle } from '../../models/command-delay-style';
+
 export interface AyumiWasmExports {
 	memory: WebAssembly.Memory;
 	malloc(size: number): number;
@@ -48,8 +50,6 @@ export interface AyPlaybackTimeline {
 	tickAccumulator: number;
 	tickStep: number;
 	advancePosition(leaderPatternLength: number): boolean;
-	isLastFrameOfRow(): boolean;
-	isSongEndFrame(): boolean;
 }
 
 export interface AyTrackerState {
@@ -71,6 +71,7 @@ export interface AyTrackerState {
 	channelMuted: boolean[];
 	channelCurrentNotes: number[];
 	currentTuningTable: number[];
+	tuningLimitsOf: (channelIndex: number) => { lowest: number; highest: number };
 	instruments: Array<{ sampleData?: number[] }>;
 	channelPortamentoActive?: boolean[];
 	channelSamplePositions?: number[];
@@ -78,10 +79,12 @@ export interface AyTrackerState {
 	aymFrequency: number;
 	pt3Mode: boolean;
 	advancePosition(leaderPatternLength?: number): boolean;
+	setPattern(pattern: NonNullable<AyTrackerState['currentPattern']>): void;
 	setPatternOrder(order: number[], loopPointId?: number): void;
 	setSpeed(speed: number): void;
 	setTempo(tempo: number): void;
 	setTuningTable(table: number[]): void;
+	setCommandDelayStyle(style: CommandDelayStyle): void;
 	setInstruments(instruments: readonly unknown[]): void;
 	setTables(tables: readonly unknown[]): void;
 	setAymFrequency(frequency: number): void;

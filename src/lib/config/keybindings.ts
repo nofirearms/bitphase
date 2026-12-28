@@ -3,6 +3,7 @@ import { editorStateStore } from '../stores/editor-state.svelte';
 import { playbackStore } from '../stores/playback.svelte';
 import { settingsStore } from '../stores/settings.svelte';
 import { undoRedoStore } from '../stores/undo-redo.svelte';
+import { viewModeStore } from '../stores/view-mode.svelte';
 
 export const ACTION_SAVE = 'save';
 export const ACTION_UNDO = 'undo';
@@ -274,6 +275,7 @@ export function canRunPatternEditCommand(action: string, target: PatternEditTarg
 }
 
 export function currentPatternEditTarget(): PatternEditTarget {
+	if (viewModeStore.showsPhoneView) return 'tracker';
 	return visiblePatternEditTarget(settingsStore.experimentalFeatures, editorStateStore.editView);
 }
 

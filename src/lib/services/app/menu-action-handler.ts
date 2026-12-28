@@ -30,14 +30,19 @@ import type { Chip } from '../../chips/types';
 import { getChipByType } from '../../chips/registry';
 import {
 	ACTION_CHECK_FOR_UPDATES,
+	ACTION_FULL_EDITOR,
+	ACTION_PHONE_VIEW,
 	ACTION_RECOVER_SESSION,
 	chipTypeFromNewSongAction
 } from '../../config/app-menu';
 import { getExportFormatByAction } from '../../config/export-formats';
+import { ACTION_OPEN_ANY } from '../file/project/file-import';
 import type { MenuActionContext } from './menu-action-context';
 import { historyFeedbackStore } from '../../stores/history-feedback.svelte';
+import { projectOpeningStore } from '../../stores/project-opening.svelte';
 import { projectStore } from '../../stores/project.svelte';
 import { settingsStore } from '../../stores/settings.svelte';
+import { viewModeStore } from '../../stores/view-mode.svelte';
 import { pianoRollConflictStore } from '../../stores/piano-roll-conflicts.svelte';
 import { UnsavedChanges } from './unsaved-changes';
 import { hasInexactLoop } from '../playback/project-sequences';
@@ -75,10 +80,9 @@ async function createNewSongFromMenu(ctx: MenuActionContext, chip: Chip): Promis
 }
 
 function describeFileFailure(action: string, error: unknown): string {
-	if (action === 'import-module') {
-		const reason = error instanceof Error ? error.message.replace(/\.?$/, '.') : '';
-		return `This module could not be imported. ${reason}`.trim();
-	}
+	const reason = error instanceof Error ? error.message.replace(/\.?$/, '.') : '';
+	if (action === 'import-module') return `This module could not be imported. ${reason}`.trim();
+	if (action === ACTION_OPEN_ANY) return `This file could not be opened. ${reason}`.trim();
 	return 'This file could not be read. It may be damaged, or it may not be a Bitphase project.';
 }
 
@@ -106,6 +110,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 	}
 
 	async function reportOpenFailure(message: string, error: unknown): Promise<void> {
+		projectOpeningStore.finish();
 		console.error('Failed to open a project:', error);
 		await ctx
 			.open(ctx.modals.message, {
@@ -150,9 +155,13 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 	}
 
 	async function openLoadedProject(project: Project | null, savedToFile = true): Promise<void> {
-		if (!project || !(await confirmReplacingProject())) return;
-		ctx.container.audioService.stop();
-		if (await prepareAudio(project)) replaceProject(project, savedToFile);
+		try {
+			if (!project || !(await confirmReplacingProject())) return;
+			ctx.container.audioService.stop();
+			if (await prepareAudio(project)) replaceProject(project, savedToFile);
+		} finally {
+			projectOpeningStore.finish();
+		}
 	}
 
 	return async function handleMenuAction(data: { action: string; songIndex?: number }) {
@@ -179,10 +188,8 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 					ctx.container.audioService.stop();
 					return;
 				}
-				if (patternEditor) {
-					patternEditor.resetToBeginning?.();
-					patternEditor.togglePlayback?.();
-				}
+				ctx.playback.moveToBeginning();
+				ctx.playback.togglePlayback();
 				return;
 			}
 
@@ -196,7 +203,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 					if (data.action !== ACTION_PLAY_FROM_ROW) ctx.container.audioService.stop();
 					return;
 				}
-				patternEditor?.playFromCursor?.();
+				ctx.playback.playFromCursor();
 				return;
 			}
 
@@ -204,7 +211,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 				if (ctx.container.audioService.playing) {
 					ctx.container.audioService.stop();
 				} else {
-					patternEditor?.togglePatternPlayback?.();
+					ctx.playback.togglePatternPlayback();
 				}
 				return;
 			}
@@ -228,7 +235,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 				if (ctx.container.audioService.playing) {
 					ctx.container.audioService.stop();
 				} else {
-					patternEditor?.togglePlayback?.();
+					ctx.playback.togglePlayback();
 				}
 				return;
 			}
@@ -238,7 +245,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 					ctx.container.audioService.stop();
 					return;
 				}
-				patternEditor?.playPattern?.();
+				ctx.playback.playPattern();
 				return;
 			}
 
@@ -298,6 +305,16 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 
 			if (data.action === 'appearance') {
 				await ctx.open(ctx.modals.settings, { initialTabId: 'appearance' });
+				return;
+			}
+
+			if (data.action === ACTION_FULL_EDITOR) {
+				viewModeStore.showFullEditor();
+				return;
+			}
+
+			if (data.action === ACTION_PHONE_VIEW) {
+				viewModeStore.showPhoneView();
 				return;
 			}
 
@@ -426,6 +443,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 
 			if (data.action.startsWith('open-demo:')) {
 				const path = data.action.slice('open-demo:'.length);
+				projectOpeningStore.start(data.action);
 				await openLoadedProject(
 					await loadProject(
 						() => loadDemoProject(path),
@@ -448,7 +466,10 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 
 			await openLoadedProject(
 				await loadProject(
-					() => ctx.handleFileImport(data.action),
+					() =>
+						ctx.handleFileImport(data.action, () =>
+							projectOpeningStore.start(data.action)
+						),
 					(error) => describeFileFailure(data.action, error)
 				)
 			);

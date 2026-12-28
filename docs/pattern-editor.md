@@ -4,7 +4,7 @@ The pattern editor is where most of the music gets written. Think of it as a spr
 
 Which pattern you are looking at comes from the [order list](/order-list). Change the order slot, and the grid updates to that pattern.
 
-In Bitphase a **song is per chip**, so the columns match that chip (AY, NES, SAA1099, YM2413 (WIP), and so on). A project can hold several songs side by side - each one gets its own pattern editor.
+In Bitphase a **song is per chip**, so the columns match that chip (AY, NES, SAA1099, YM2413 (MSX-MUSIC/FM-PAC, WIP), and so on). A project can hold several songs side by side - each one gets its own pattern editor.
 
 The same patterns can also be edited on a pitch grid. That view is experimental; see [Piano roll](/piano-roll).
 
@@ -84,7 +84,7 @@ Each channel is:
 
 Song fields for an SAA song are the chip clock (**SAM Coupé** at 8 MHz, or **CMS / Game Blaster** at 7.159 MHz), the interrupt rate (50 Hz or 60 Hz), and A4 tuning.
 
-### YM2413 (OPLL)
+### YM2413 (MSX-MUSIC/FM-PAC)
 
 Work in progress. The **Channels** setting in the Details tab picks one of two layouts:
 
@@ -103,14 +103,37 @@ Each channel is:
 
 A drum plays when its channel has a note. The sound of each drum is built into the chip. By default the note does not change its pitch, and **Drums follow the note** in the instrument turns that on. The snare and the hi-hat share one pitch, and so do the tom and the cymbal.
 
+Notes go from octave -5 to 8. Negative octaves are written in lowercase with `_` or `+`: `c_1` is C and `c+1` is C# of octave -1. The lowest notes are meant for patches with a high **Multi**. The deeper they go, the coarser the chip's own pitch steps get, and from octave -4 down some neighbouring notes sound the same.
+
 Song fields for a YM2413 song are the channel layout, the chip clock, the interrupt rate, and A4 tuning.
+
+### Lowest and highest notes
+
+`0-0` plays the lowest pitch the chip can make, and `H-H` the highest. These are the real limits of the chip, even where you can no longer hear the note:
+
+| Chip         | `0-0`                             | `H-H`                                   |
+| ------------ | --------------------------------- | --------------------------------------- |
+| AY           | Tone period `FFF`                 | Tone period `1`, about 111 kHz          |
+| NES pulse    | Timer `7FF`, about 55 Hz on NTSC  | Timer `8`, 12 kHz. Below it is silent   |
+| NES triangle | Timer `7FF`, about 27 Hz on NTSC  | Timer `0`, 56 kHz                       |
+| NES noise    | Slowest noise                     | Fastest noise                           |
+| SAA1099      | 31 Hz at 8 MHz                    | 7.8 kHz at 8 MHz                        |
+| YM2413       | 0 Hz, the wave stands still       | About 6.2 kHz                           |
+
+A note above hearing is still useful. On an AY, `H-H` on a channel that plays the envelope makes the envelope half as loud.
+
+Slides, portamento, vibrato, detune, and the instrument's own pitch changes start from that pitch. Transpose leaves these notes alone.
+
+For tables and arpeggio, `0-0` is one semitone below the chip's lowest note, and `H-H` is one semitone above its highest. On an AY, `0-0` with a table offset of `1` plays `C-1`, and with `13` it plays `C-2`. An offset that goes past `0-0` or `H-H` stays on it. Normal notes still stop at the chip's lowest and highest note.
+
+On **DPCM** `0-0` and `H-H` themselves are silent, because each sample belongs to a normal note. YM2413 drums play them only with **Drums follow the note** on.
 
 ## Entering data
 
 Put the cursor on a field, then type. The status bar at the bottom often hints what the current field expects.
 
-- **Notes** - on a note field, play the computer keyboard like a piano (layout in [Keyboard](/keyboard)). Press `A` for **OFF** (note cut). Delete or Backspace clears back to `---`.
-- **Octave** - use the toolbar octave (1-8), or `*` / `/` while you work, so you are not stuck in one range.
+- **Notes** - on a note field, play the computer keyboard like a piano (layout in [Keyboard](/keyboard)). Press `A` for **OFF** (note cut), `]` for `0-0`, or `'` for `H-H`. Delete or Backspace clears back to `---`.
+- **Octave** - use the toolbar octave (1-8, or -5 to 8 when the project has a YM2413 song), or `*` / `/` while you work, so you are not stuck in one range. A note outside the octaves of a chip goes to the nearest octave it has: `c_5` becomes `C-1` on an AY.
 - **Hex and symbols** - type `0`-`9` and `A`-`F` for hex fields, or `A`-`Z` for instrument and table ids. Empty digits show as `.`.
 - **Effects** - Four characters. See [Effects](/effects).
 - **Edit step** - toolbar **Step** (`0`-`255`). After you enter something, if step is greater than `0`, the cursor jumps down that many rows - handy for sparse rhythms. Set it to `0` to stay on the same row.
@@ -173,7 +196,7 @@ In AY, paste can also convert between a **note** and the **Env** period when tho
 
 - Click a **channel header** (A, B, C, ...) to mute or unmute that track.
 - `F8` solos the channel under the cursor. Press again (or use unmute all) when you want the full mix back.
-- Right-click a channel header for **Play solo**, **Unmute all**, and virtual-channel options.
+- Right-click a channel header or press and hold it on a touchscreen for **Play solo**, **Unmute all**, and virtual-channel options. Pause playback to add or remove a virtual channel or change its role. Virtual channels are unavailable in PT3 mode.
 
 **Virtual channels** let several editor tracks share one hardware voice - for example `A1` and `A2` both feed hardware channel A. That is useful for dense writing without inventing extra chip channels. Add or remove them from the channel header menu. The leftmost virtual channel takes priority over what's playing - if silent, it enables virtual channels on the right.
 

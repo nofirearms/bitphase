@@ -5,8 +5,9 @@ import {
 	resetChipChannelArrays,
 	resizeChipChannelArrays
 } from '../tracker/tracker-chip-state.js';
-import { OPLL_FM_CHANNEL_COUNT, OPLL_NTSC_CLOCK } from './opll-constants.js';
+import { OPLL_FM_CHANNEL_COUNT, OPLL_LOWEST_OCTAVE, OPLL_NTSC_CLOCK } from './opll-constants.js';
 import { OPLL_EFFECT_ARRAY_SPECS } from './opll-effects.js';
+import { opllTuningLimits } from './opll-pitch.js';
 
 const OPLL_CHANNEL_ARRAY_SPECS = [
 	['channelInstruments', -1],
@@ -27,14 +28,17 @@ class OpllState extends TrackerState {
 	constructor(sharedTimeline = null, channelCount = OPLL_FM_CHANNEL_COUNT) {
 		super(channelCount, sharedTimeline);
 		this.wasmModule = null;
-		this.clockRate = OPLL_NTSC_CLOCK;
+		this.lowestOctave = OPLL_LOWEST_OCTAVE;
+		this.setClockRate(OPLL_NTSC_CLOCK);
 		this.instruments = [];
 		this.instrumentIdToIndex = new Map();
 		initChipChannelArrays(this, channelCount, OPLL_CHANNEL_ARRAY_SPECS);
 	}
 
 	setClockRate(clockRate) {
-		if (clockRate > 0) this.clockRate = clockRate;
+		if (!(clockRate > 0)) return;
+		this.clockRate = clockRate;
+		this.tuningLimits = opllTuningLimits(clockRate);
 	}
 
 	setInstruments(instruments) {

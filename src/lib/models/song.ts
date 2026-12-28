@@ -7,6 +7,7 @@ import {
 	applySharedEffectColumnCounts,
 	getSharedEffectColumnCounts
 } from '../chips/base/channel-effect-columns';
+import { CommandDelayStyle } from './command-delay-style';
 import { computeEffectiveChannelLabels, type VirtualChannelRoleMap } from './virtual-channels';
 
 enum NoteName {
@@ -24,7 +25,9 @@ enum NoteName {
 	A,
 	ASharp,
 	B,
-	Release
+	Release,
+	Lowest,
+	Highest
 }
 
 enum EffectType {
@@ -41,6 +44,7 @@ enum EffectType {
 	EnvelopeSlideDown = 10,
 	Speed = 'S'.charCodeAt(0),
 	SongEnd = 'Q'.charCodeAt(0),
+	PatternJump = 'J'.charCodeAt(0),
 	Vibrato = 'V'.charCodeAt(0),
 	ChipSpecific = 'E'.charCodeAt(0),
 	Detune = 'D'.charCodeAt(0)
@@ -201,6 +205,7 @@ class Song implements ChipSettingsTarget {
 	public chipVariant?: string;
 	public chipFrequency?: number;
 	public interruptFrequency: number;
+	public commandDelayStyle: CommandDelayStyle = CommandDelayStyle.VortexTracker;
 	public tuningTableIndex?: number;
 	public a4TuningHz?: number;
 	public virtualChannelMap: Record<number, number> = {};
@@ -240,7 +245,8 @@ class Song implements ChipSettingsTarget {
 	}
 
 	getEffectiveChannelLabels(): string[] {
-		const hwLabels = this.getSchema()?.channelLabels ?? schemaForChip(this.chipType).channelLabels;
+		const hwLabels =
+			this.getSchema()?.channelLabels ?? schemaForChip(this.chipType).channelLabels;
 		return computeEffectiveChannelLabels(hwLabels, this.virtualChannelMap);
 	}
 

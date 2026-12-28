@@ -1,8 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { Blob } from 'node:buffer';
+import { gzipSync } from 'node:zlib';
+import { describe, it, expect, vi } from 'vitest';
 import { FileImportService } from '@/lib/services/file/project/file-import';
 import { FileExportService } from '@/lib/services/file/project/file-export';
 import { normalizeAyInstrumentFields, sampleTimerRowFromInstrument } from '@/lib/chips/ay/instrument';
 import { decodeTimerWaveform } from '@/lib/chips/ay/ay-timer-macros';
+import { CommandDelayStyle } from '@/lib/models/command-delay-style';
 import { Instrument, NoteName } from '@/lib/models/song';
 import { saaMigrateLegacyEnvelope } from '@/lib/chips/saa/levels';
 
@@ -27,6 +30,35 @@ describe('FileImportService', () => {
 		expect(row.env0).toBe(saaMigrateLegacyEnvelope(3));
 		expect(row.env0).not.toBe(3);
 		expect(row.env1).toBe(0x80);
+	});
+
+	it.each([
+		['a project saved without it', undefined, CommandDelayStyle.VortexTracker],
+		['a Bitphase project', CommandDelayStyle.Bitphase, CommandDelayStyle.Bitphase],
+		['a VortexTracker project', CommandDelayStyle.VortexTracker, CommandDelayStyle.VortexTracker]
+	])('reads the commands delay style of %s', async (_name, commandDelayStyle, expected) => {
+		const json = JSON.stringify({ songs: [{ chipType: 'nes', commandDelayStyle }] });
+
+		const project = await FileImportService.reconstructFromJsonAsync(json);
+		const saved = FileExportService.serializeProject(project);
+		const reopened = await FileImportService.reconstructFromJsonAsync(saved);
+
+		expect(project.songs[0].commandDelayStyle).toBe(expected);
+		expect(reopened.songs[0].commandDelayStyle).toBe(expected);
+	});
+
+	it.each([
+		['a project saved without them', undefined, ''],
+		['a project with notes', 'First line\nZażółć 🎵', 'First line\nZażółć 🎵']
+	])('reads the notes of %s', async (_name, notes, expected) => {
+		const json = JSON.stringify({ songs: [{ chipType: 'nes' }], notes });
+
+		const project = await FileImportService.reconstructFromJsonAsync(json);
+		const saved = FileExportService.serializeProject(project);
+		const reopened = await FileImportService.reconstructFromJsonAsync(saved);
+
+		expect(project.notes).toBe(expected);
+		expect(reopened.notes).toBe(expected);
 	});
 
 	it('reads tempo and initial speed from the project', async () => {
@@ -628,5 +660,44 @@ describe('FileImportService', () => {
 		expect(row?.env1).toBe(0x32);
 		expect(row?.noise0).toBe(0);
 		expect(project.instruments[0]?.macros?.envelopeShape?.values).toEqual([0x30, 0, 0x32, 0]);
+	});
+
+	it('gives an older OPLL song the table of all its octaves', async () => {
+		const json = JSON.stringify({
+			name: 'opll',
+			songs: [
+				{
+					chipType: 'opll',
+					a4TuningHz: 880,
+					tuningTable: Array.from({ length: 96 }, (_, note) => 1584 - 16 * note),
+					patterns: []
+				}
+			],
+			patternOrder: [0],
+			tables: [],
+			instruments: []
+		});
+
+		const { songs } = await FileImportService.reconstructFromJsonAsync(json);
+
+		expect(songs[0]!.tuningTable).toHaveLength(14 * 12);
+		const c1 = 6 * 12;
+		expect(songs[0]!.tuningTable[c1]).toBe(1584);
+	});
+
+	it('opens a project or a module by its content', async () => {
+		const project = new Blob([gzipSync(JSON.stringify({ name: 'Mine', songs: [{}] }))]);
+		const opened = await FileImportService.loadAnyFile(project as unknown as File);
+		expect(opened.name).toBe('Mine');
+
+		const load = vi.spyOn(FileImportService, 'loadModuleFile').mockResolvedValue(opened);
+		const module = new Blob(['[Module]']) as unknown as File;
+		await FileImportService.loadAnyFile(module);
+		expect(load).toHaveBeenCalledWith(module);
+		load.mockRestore();
+
+		await expect(FileImportService.loadAnyFile(new Blob(['x']) as unknown as File)).rejects.toThrow(
+			'unknown format'
+		);
 	});
 });

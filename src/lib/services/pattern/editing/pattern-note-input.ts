@@ -2,9 +2,12 @@ import { NoteName } from '../../../models/song';
 import type { Pattern } from '../../../models/song';
 import {
 	formatNoteFromEnum,
-	isNoteInTuningTable,
-	isTrackerNoteStringInTuningTable,
-	midiNoteToNoteString
+	fitNoteString,
+	HIGHEST_NOTE,
+	LOWEST_NOTE,
+	midiNoteToNoteString,
+	nearestOctave,
+	type OctaveRange
 } from '../../../utils/note-utils';
 import type { EditingContext, FieldInfo, PatternEditingResult } from './editing-context';
 import { PatternValueUpdates } from './pattern-value-updates';
@@ -55,6 +58,11 @@ export class PatternNoteInput {
 		Slash: { noteName: NoteName.E, octaveOffset: 1 }
 	};
 
+	private static readonly EXTREME_NOTE_KEYS = [
+		{ key: ']', code: 'BracketRight', note: LOWEST_NOTE },
+		{ key: "'", code: 'Quote', note: HIGHEST_NOTE }
+	];
+
 	private static readonly LETTER_NOTE_MAP: Record<string, NoteName> = {
 		C: NoteName.C,
 		D: NoteName.D,
@@ -74,7 +82,7 @@ export class PatternNoteInput {
 			return null;
 		}
 
-		const keyboardNote = this.mapKeyboardCodeToNote(code);
+		const keyboardNote = this.mapKeyboardCodeToNote(code, context.schema.octaveRange);
 		if (keyboardNote) {
 			const noteStr = formatNoteFromEnum(keyboardNote.noteName, keyboardNote.octave);
 			return this.applyNoteToField(context, fieldInfo, noteStr);
@@ -82,6 +90,11 @@ export class PatternNoteInput {
 
 		if (this.isPianoCode(code)) {
 			return null;
+		}
+
+		const extremeNote = this.mapKeyToExtremeNote(key, code);
+		if (extremeNote) {
+			return this.applyNoteToField(context, fieldInfo, extremeNote);
 		}
 
 		const upperKey = key.toUpperCase();
@@ -112,7 +125,7 @@ export class PatternNoteInput {
 		if (fieldInfo.isGlobal || fieldInfo.channelIndex < 0) {
 			return null;
 		}
-		const noteStr = midiNoteToNoteString(midiNote);
+		const noteStr = midiNoteToNoteString(midiNote, context.schema.octaveRange);
 		if (!noteStr) return null;
 		return this.applyNoteToField(context, fieldInfo, noteStr);
 	}
@@ -128,11 +141,9 @@ export class PatternNoteInput {
 	private static applyNoteToField(
 		context: EditingContext,
 		fieldInfo: FieldInfo,
-		noteStr: string
+		enteredNote: string
 	): PatternEditingResult | null {
-		if (!isTrackerNoteStringInTuningTable(noteStr)) {
-			return null;
-		}
+		const noteStr = fitNoteString(enteredNote, context.schema.octaveRange);
 		const noteUnchanged = PatternValueUpdates.getFieldValue(context, fieldInfo) === noteStr;
 		let updatedPattern = noteUnchanged
 			? context.pattern
@@ -204,23 +215,26 @@ export class PatternNoteInput {
 		return code in this.PIANO_KEYBOARD_MAP;
 	}
 
-	static mapKeyboardCodeToNote(code: string): { noteName: NoteName; octave: number } | null {
+	static mapKeyboardCodeToNote(
+		code: string,
+		range?: OctaveRange
+	): { noteName: NoteName; octave: number } | null {
 		const keyMapping = this.PIANO_KEYBOARD_MAP[code];
 		if (!keyMapping) {
 			return null;
 		}
 
-		const currentOctave = editorStateStore.octave;
-		const calculatedOctave = currentOctave + keyMapping.octaveOffset;
-
-		if (!isNoteInTuningTable(keyMapping.noteName, calculatedOctave)) {
-			return null;
-		}
-
 		return {
 			noteName: keyMapping.noteName,
-			octave: calculatedOctave
+			octave: nearestOctave(editorStateStore.octave + keyMapping.octaveOffset, range)
 		};
+	}
+
+	static mapKeyToExtremeNote(key: string, code: string): string | null {
+		const match = this.EXTREME_NOTE_KEYS.find(
+			(entry) => entry.key === key || entry.code === code
+		);
+		return match?.note ?? null;
 	}
 
 	static getLetterNote(key: string): NoteName | null {

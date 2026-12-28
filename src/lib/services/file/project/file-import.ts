@@ -1,7 +1,16 @@
 import { normalizeInstrumentPreview } from '../../instrument/instrument-preview';
 import type { Chip } from '../../../chips/types';
 import { findModuleImporter, moduleImportAccept, unknownModuleMessage } from '../module-importers';
-import { Project, Table, normalizeInitialSpeed, normalizeTempo } from '../../../models/project';
+import { octaveRangeNoteCount } from '../../../utils/note-utils';
+import { filePickerAccept } from '../../../utils/file-picker-accept';
+import { parseCommandDelayStyle } from '../../../models/command-delay-style';
+import {
+	Project,
+	Table,
+	normalizeInitialSpeed,
+	normalizeNotes,
+	normalizeTempo
+} from '../../../models/project';
 import {
 	Song,
 	Pattern,
@@ -36,6 +45,11 @@ import {
 	type LegacyInstrument
 } from '../../../services/instrument/instrument-legacy-migration';
 import { parseHexColor } from '../../../utils/hex-color';
+
+const PROJECT_EXTENSION = '.btp';
+
+/** Opens a Bitphase project or a module from one file picker. */
+export const ACTION_OPEN_ANY = 'open-any';
 
 type FileRecord = Record<string, unknown>;
 
@@ -122,7 +136,8 @@ function reconstructProject(data: FileRecord, getChip: (chipType: string) => Chi
 		patternOrderColors,
 		instruments,
 		normalizeInitialSpeed(data.initialSpeed ?? legacySong?.initialSpeed),
-		normalizeTempo(data.tempo ?? legacySong?.tempo)
+		normalizeTempo(data.tempo ?? legacySong?.tempo),
+		normalizeNotes(data.notes)
 	);
 	return project;
 }
@@ -149,6 +164,7 @@ function reconstructSong(data: FileRecord, getChip: (chipType: string) => Chip |
 	const song = new Song(schema);
 	if (typeof data.title === 'string') song.title = data.title;
 	if (typeof data.author === 'string') song.author = data.author;
+	song.commandDelayStyle = parseCommandDelayStyle(data.commandDelayStyle);
 
 	const sequence = data.sequence as FileRecord | undefined;
 	if (sequence && Array.isArray(sequence.patternOrder)) {
@@ -226,6 +242,13 @@ function reconstructSong(data: FileRecord, getChip: (chipType: string) => Chip |
 	}
 	if (schema?.defaultTuningTable && !Array.isArray(data.tuningTable)) {
 		song.tuningTable = schema.defaultTuningTable;
+	} else if (
+		schema?.octaveRange &&
+		schema.resolveTuningTable &&
+		song.tuningTable.length !== octaveRangeNoteCount(schema.octaveRange)
+	) {
+		// Saved before the chip got more octaves, so the table starts at another note
+		song.tuningTable = schema.resolveTuningTable(song.settingValues());
 	}
 	if (schema?.defaultChipVariant !== undefined && song.chipVariant === undefined) {
 		song.chipVariant = schema.defaultChipVariant;
@@ -421,107 +444,81 @@ export class FileImportService {
 		return decoder.decode(combined);
 	}
 
-	static async importModule(): Promise<Project | null> {
-		try {
+	private static pickFile(accept: string): Promise<File | null> {
+		return new Promise((resolve) => {
 			const input = document.createElement('input');
 			input.type = 'file';
-			input.accept = moduleImportAccept();
+			input.accept = filePickerAccept(accept);
 			input.style.display = 'none';
-
+			const finish = (file: File | null) => {
+				input.remove();
+				resolve(file);
+			};
+			input.onchange = () => finish(input.files?.[0] ?? null);
+			input.oncancel = () => finish(null);
 			document.body.appendChild(input);
+			input.click();
+		});
+	}
 
-			return new Promise((resolve, reject) => {
-				input.onchange = async (event) => {
-					const target = event.target as HTMLInputElement;
-					const file = target.files?.[0];
-
-					document.body.removeChild(input);
-
-					if (!file) {
-						resolve(null);
-						return;
-					}
-
-					try {
-						const buffer = await file.arrayBuffer();
-						const bytes = new Uint8Array(buffer);
-						const header = String.fromCharCode(
-							...bytes.slice(0, Math.min(32, bytes.length))
-						);
-						const importer = findModuleImporter(buffer, header);
-						if (!importer) {
-							throw new Error(unknownModuleMessage());
-						}
-						resolve(await importer.load(file));
-					} catch (error) {
-						console.error('Error loading module file:', error);
-						reject(error);
-					}
-				};
-
-				input.oncancel = () => {
-					document.body.removeChild(input);
-					resolve(null);
-				};
-
-				input.click();
-			});
+	private static async pickAndLoad(
+		accept: string,
+		load: (file: File) => Promise<Project>,
+		onFilePicked?: () => void
+	): Promise<Project | null> {
+		const file = await this.pickFile(accept);
+		if (!file) return null;
+		onFilePicked?.();
+		try {
+			return await load(file);
 		} catch (error) {
-			console.error('Error importing module file:', error);
+			console.error('Error loading file:', error);
 			throw error;
 		}
 	}
 
-	static async importBTP(): Promise<Project | null> {
-		try {
-			const input = document.createElement('input');
-			input.type = 'file';
-			input.accept = '.btp';
-			input.style.display = 'none';
-
-			document.body.appendChild(input);
-
-			return new Promise((resolve, reject) => {
-				input.onchange = async (event) => {
-					const target = event.target as HTMLInputElement;
-					const file = target.files?.[0];
-
-					document.body.removeChild(input);
-
-					if (!file) {
-						resolve(null);
-						return;
-					}
-
-					try {
-						const text = await this.decompressData(file);
-						const project = await this.reconstructFromJsonAsync(text);
-						resolve(project);
-					} catch (error) {
-						console.error('Error loading BTP file:', error);
-						reject(error);
-					}
-				};
-
-				input.oncancel = () => {
-					document.body.removeChild(input);
-					resolve(null);
-				};
-
-				input.click();
-			});
-		} catch (error) {
-			console.error('Error importing BTP file:', error);
-			throw error;
-		}
+	static async loadProjectFile(file: Blob): Promise<Project> {
+		return this.reconstructFromJsonAsync(await this.decompressData(file));
 	}
 
-	static async handleMenuAction(action: string): Promise<Project | null> {
+	static async loadModuleFile(file: File): Promise<Project> {
+		const buffer = await file.arrayBuffer();
+		const header = String.fromCharCode(...new Uint8Array(buffer).slice(0, 32));
+		const importer = findModuleImporter(buffer, header);
+		if (!importer) throw new Error(unknownModuleMessage(file.name, buffer));
+		return importer.load(file);
+	}
+
+	/** Loads a Bitphase project or a module, by what the file contains. */
+	static async loadAnyFile(file: File): Promise<Project> {
+		const [first, second] = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+		const isGzip = first === 0x1f && second === 0x8b;
+		return isGzip ? this.loadProjectFile(file) : this.loadModuleFile(file);
+	}
+
+	static async handleMenuAction(
+		action: string,
+		onFilePicked?: () => void
+	): Promise<Project | null> {
 		switch (action) {
 			case 'open':
-				return await this.importBTP();
+				return this.pickAndLoad(
+					PROJECT_EXTENSION,
+					(file) => this.loadProjectFile(file),
+					onFilePicked
+				);
 			case 'import-module':
-				return await this.importModule();
+				return this.pickAndLoad(
+					moduleImportAccept(),
+					(file) => this.loadModuleFile(file),
+					onFilePicked
+				);
+			case ACTION_OPEN_ANY:
+				return this.pickAndLoad(
+					`${PROJECT_EXTENSION},${moduleImportAccept()}`,
+					(file) => this.loadAnyFile(file),
+					onFilePicked
+				);
 			default:
 				console.warn('Unknown import action:', action);
 				return null;
@@ -529,6 +526,9 @@ export class FileImportService {
 	}
 }
 
-export async function handleFileImport(action: string): Promise<Project | null> {
-	return FileImportService.handleMenuAction(action);
+export async function handleFileImport(
+	action: string,
+	onFilePicked?: () => void
+): Promise<Project | null> {
+	return FileImportService.handleMenuAction(action, onFilePicked);
 }

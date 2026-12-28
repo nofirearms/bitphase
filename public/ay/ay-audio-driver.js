@@ -1,6 +1,8 @@
 import AYChipRegisterState from './ay-chip-register-state.js';
 import EffectAlgorithms from '../tracker/effect-algorithms.js';
 import { PT3VolumeTable } from '../tracker/pt3-volume-table.js';
+import { noteIndexOf, tuningValueAt } from '../tracker/tracker-notes.js';
+import { effectiveAyTone, fitAyTone } from './ay-tone.js';
 import { sampleAyMixerRow, sampleAyTimerRow } from './ay-worklet-macros.js';
 import {
 	assignPatternRowInstrument,
@@ -433,9 +435,12 @@ class AYAudioDriver {
 		} else if (row.note.name !== 0) {
 			clearChannelInstrumentRelease(state, channelIndex);
 			state.channelSoundEnabled[channelIndex] = true;
-			const noteValue = row.note.name - 2 + (row.note.octave - 1) * 12;
-			if (noteValue >= 0 && noteValue < state.currentTuningTable.length) {
-				const regValue = state.currentTuningTable[noteValue];
+			const regValue = tuningValueAt(
+				state,
+				channelIndex,
+				noteIndexOf(row.note, state.lowestOctave)
+			);
+			if (regValue !== null) {
 				registerState.channels[channelIndex].tone = regValue;
 			}
 			const instrumentIndex = state.channelInstruments[channelIndex];
@@ -807,7 +812,10 @@ class AYAudioDriver {
 
 	_initEnvelopeSlide(state, effect, hasTableIndex, direction) {
 		const param = hasTableIndex ? this._getEnvelopeEffectTableValue(state) : effect.parameter;
-		const slideState = EffectAlgorithms.initSlide(direction * param, effect.delay);
+		const slideState = EffectAlgorithms.initSlide(
+			direction * param,
+			state.resolveSlideDelay(effect.delay)
+		);
 		state.envelopeSlideDelay = slideState.delay;
 		state.envelopeSlideDelayCounter = state.pt3Mode ? slideState.delay : slideState.counter;
 		state.envelopeSlideDelta = slideState.step;
@@ -1239,7 +1247,10 @@ class AYAudioDriver {
 				state.channelToneAccumulator[channelIndex] = sampleTone;
 			}
 
-			const finalTone = (effectiveTone + sampleTone) & 0xfff;
+			const finalTone = fitAyTone(
+				state.channelCurrentNotes[channelIndex],
+				effectiveTone + sampleTone
+			);
 			registerState.channels[channelIndex].tone = finalTone;
 
 			if (instrumentRow.noise) {
@@ -1500,35 +1511,11 @@ class AYAudioDriver {
 	}
 
 	getEffectiveTone(state, channelIndex) {
-		const noteIndex = state.channelCurrentNotes[channelIndex];
-		if (noteIndex < 0 || noteIndex >= state.currentTuningTable.length) return 0;
-		const baseTone = state.currentTuningTable[noteIndex];
-		if (baseTone <= 0) return 0;
-		const toneSliding = state.channelToneSliding
-			? state.channelToneSliding[channelIndex] || 0
-			: 0;
-		const vibratoSliding =
-			state.channelVibratoSliding && state.channelVibratoSliding[channelIndex]
-				? state.channelVibratoSliding[channelIndex]
-				: 0;
-		const detune = state.channelDetune ? state.channelDetune[channelIndex] || 0 : 0;
-		return (baseTone + toneSliding + vibratoSliding + detune) & 0xfff;
+		return effectiveAyTone(state, channelIndex, state.channelCurrentNotes[channelIndex]);
 	}
 
 	getEffectiveBaseTone(state, channelIndex) {
-		const noteIndex = state.channelBaseNotes[channelIndex];
-		if (noteIndex < 0 || noteIndex >= state.currentTuningTable.length) return 0;
-		const baseTone = state.currentTuningTable[noteIndex];
-		if (baseTone <= 0) return 0;
-		const toneSliding = state.channelToneSliding
-			? state.channelToneSliding[channelIndex] || 0
-			: 0;
-		const vibratoSliding =
-			state.channelVibratoSliding && state.channelVibratoSliding[channelIndex]
-				? state.channelVibratoSliding[channelIndex]
-				: 0;
-		const detune = state.channelDetune ? state.channelDetune[channelIndex] || 0 : 0;
-		return (baseTone + toneSliding + vibratoSliding + detune) & 0xfff;
+		return effectiveAyTone(state, channelIndex, state.channelBaseNotes[channelIndex]);
 	}
 
 	processAutoEnvelope(state, registerState) {
