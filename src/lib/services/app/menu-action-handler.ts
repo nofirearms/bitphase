@@ -1,3 +1,4 @@
+import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 import { loopRegionStore } from '../../stores/loop-region.svelte';
 import type { Project } from '../../models/project';
 import { Pattern } from '../../models/song';
@@ -13,6 +14,7 @@ import {
 	ACTION_PLAY_TRACK,
 	ACTION_LOOP_SELECTION,
 	ACTION_CLEAR_LOOP,
+	ACTION_TOGGLE_FOLLOW,
 	ACTION_TOGGLE_AUTO_ENVELOPE,
 	ACTION_TOGGLE_ENVELOPE_AS_NOTE,
 	ACTION_TOGGLE_PLAYBACK,
@@ -158,12 +160,12 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 			const patternEditor = ctx.getPatternEditor();
 
 			if (data.action === 'undo') {
-				if (!ctx.playbackStore.isPlaying) undoRedoStore.undo();
+				if (!playbackFollowStore.editLocked) undoRedoStore.undo();
 				return;
 			}
 
 			if (data.action === 'redo') {
-				if (!ctx.playbackStore.isPlaying) undoRedoStore.redo();
+				if (!playbackFollowStore.editLocked) undoRedoStore.redo();
 				return;
 			}
 
@@ -204,6 +206,11 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 				} else {
 					patternEditor?.togglePatternPlayback?.();
 				}
+				return;
+			}
+
+			if (data.action === ACTION_TOGGLE_FOLLOW) {
+				playbackFollowStore.toggle();
 				return;
 			}
 
@@ -330,7 +337,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 			}
 
 			if (data.action === ACTION_CHANGE_INSTRUMENT) {
-				if (ctx.playbackStore.isPlaying) return;
+				if (playbackFollowStore.editLocked) return;
 				if (!canRunPatternEditCommand(data.action, currentPatternEditTarget())) return;
 				const song = ctx.getCurrentProject().songs[ctx.getActiveSongIndex()];
 				const chipType = song?.chipType ?? '';
@@ -352,7 +359,7 @@ export function createMenuActionHandler(ctx: MenuActionContext) {
 			}
 
 			if (data.action === ACTION_TRANSPOSE_SONG) {
-				if (ctx.playbackStore.isPlaying) return;
+				if (playbackFollowStore.editLocked) return;
 				const semitones = await ctx.open(ctx.modals.transpose, {});
 				if (typeof semitones !== 'number' || semitones === 0) return;
 				SongTransposeService.applyToSong(ctx.getActiveSongIndex(), semitones);

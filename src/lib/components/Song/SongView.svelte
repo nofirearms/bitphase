@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 	import { patternEditingChip } from '../../chips/ay/pt3-pattern-editing';
 	import {
 		SequenceClock,
@@ -122,6 +123,7 @@
 	}
 
 	function followLanesFrom(origin: LanePosition): void {
+		if (!playbackFollowStore.follow) return;
 		patternEditors.forEach((editor, index) => {
 			if (index === origin.songIndex || !projectStore.songs[index]) return;
 			const { orderIndex, row } = getLaneStart(index, origin);
@@ -673,7 +675,7 @@
 		const container = songViewContainer;
 		if (!container) return;
 		return addScopedShortcutListener(container, undoRedoActionIds, (event, action) => {
-			if (playbackStore.isPlaying) return;
+			if (playbackFollowStore.editLocked) return;
 
 			event.preventDefault();
 			event.stopPropagation();

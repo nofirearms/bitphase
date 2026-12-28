@@ -14,6 +14,7 @@ Shortcuts are customizable under **Settings → Keyboard**. Defaults below use `
 | ---------------------------------------------- | ---------- |
 | Play / Stop pattern or loop                    | `Space`    |
 | Loop selection (marked rows; Space plays them) | `F4`       |
+| Follow playback on / off                       | `F2`       |
 | Clear loop                                     | `Shift+F4` |
 | Play / Stop track                              | `F9`       |
 | Play from beginning                            | `F5`       |

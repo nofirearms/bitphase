@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { playbackFollowStore } from '../../stores/playback-follow.svelte';
+	import IconCarbonCenterToFit from '~icons/carbon/center-to-fit';
+	import IconCarbonPinFilled from '~icons/carbon/pin-filled';
 	import { playbackStore } from '../../stores/playback.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import type { MenuItem } from './types';
@@ -315,6 +318,12 @@
 			icon={IconCarbonRepeat}
 			title="Play pattern (loop)"
 			onclick={() => onAction?.({ action: 'playPattern' })} />
+		<IconButton
+			icon={playbackFollowStore.follow ? IconCarbonCenterToFit : IconCarbonPinFilled}
+			title={playbackFollowStore.follow
+				? 'Following playback (F2 to keep the pattern still)'
+				: 'Pattern stays still, editing during playback (F2 to follow)'}
+			onclick={() => onAction?.({ action: 'toggle-follow-playback' })} />
 		<IconButton
 			icon={IconCarbonSkipBackFilled}
 			title="Play from beginning"

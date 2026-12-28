@@ -27,6 +27,7 @@ export const ACTION_PLAY_PATTERN = 'play-pattern';
 export const ACTION_PLAY_TRACK = 'play-track';
 export const ACTION_LOOP_SELECTION = 'loop-selection';
 export const ACTION_CLEAR_LOOP = 'clear-loop';
+export const ACTION_TOGGLE_FOLLOW = 'toggle-follow-playback';
 export const ACTION_CYCLE_CHANNEL = 'cycle-channel';
 export const ACTION_CYCLE_CHANNEL_REVERSE = 'cycle-channel-reverse';
 export const ACTION_SWAP_CHANNEL_LEFT = 'swap-channel-left';
@@ -86,6 +87,7 @@ export const BINDABLE_ACTIONS: BindableAction[] = [
 	{ id: ACTION_PLAY_TRACK, label: 'Play / Stop track', defaultShortcut: 'F9' },
 	{ id: ACTION_LOOP_SELECTION, label: 'Loop selection', defaultShortcut: 'F4' },
 	{ id: ACTION_CLEAR_LOOP, label: 'Clear loop', defaultShortcut: 'Shift+F4' },
+	{ id: ACTION_TOGGLE_FOLLOW, label: 'Follow playback on / off', defaultShortcut: 'F2' },
 	{ id: ACTION_PLAY_FROM_CURSOR, label: 'Play from cursor', defaultShortcut: 'F7' },
 	{ id: ACTION_PLAY_FROM_ROW, label: 'Play from cursor (hold)', defaultShortcut: 'Enter' },
 	{ id: ACTION_PLAY_FROM_BEGINNING, label: 'Play from beginning', defaultShortcut: 'F5' },
@@ -167,6 +169,7 @@ export const GLOBAL_ACTION_IDS = new Set([
 	ACTION_PLAY_TRACK,
 	ACTION_LOOP_SELECTION,
 	ACTION_CLEAR_LOOP,
+	ACTION_TOGGLE_FOLLOW,
 	ACTION_TOGGLE_AUTO_ENVELOPE,
 	ACTION_TOGGLE_ENVELOPE_AS_NOTE,
 	ACTION_OCTAVE_UP,
@@ -188,6 +191,7 @@ export const PATTERN_EDITOR_ACTION_IDS = new Set(
 			a.id !== ACTION_PLAY_TRACK &&
 			a.id !== ACTION_LOOP_SELECTION &&
 			a.id !== ACTION_CLEAR_LOOP &&
+			a.id !== ACTION_TOGGLE_FOLLOW &&
 			a.id !== ACTION_TOGGLE_EXPAND_PANEL
 	).map((a) => a.id)
 );

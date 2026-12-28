@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 	import { patternEditingChip } from '../../chips/ay/pt3-pattern-editing';
 	import { SequenceClock, type SequencePosition } from '../../services/playback/sequence-clock';
 	import type { LanePosition } from './types';
@@ -884,7 +885,7 @@
 	}
 
 	function insertPatternRow(): void {
-		if (playbackStore.isPlaying) return;
+		if (playbackFollowStore.editLocked) return;
 
 		const patternId = patternOrder[currentPatternOrderIndex];
 		const changed = insertPatternRowAcrossSongs(
@@ -906,7 +907,7 @@
 	}
 
 	function removePatternRow(): void {
-		if (playbackStore.isPlaying) return;
+		if (playbackFollowStore.editLocked) return;
 
 		const patternId = patternOrder[currentPatternOrderIndex];
 		const changed = removePatternRowAcrossSongs(
@@ -988,7 +989,7 @@
 	}
 
 	export function changeSelectionInstrument(instrument: number): void {
-		if (playbackStore.isPlaying || !schema.fields.instrument) return;
+		if (playbackFollowStore.editLocked || !schema.fields.instrument) return;
 
 		const patternId = patternOrder[currentPatternOrderIndex];
 		const originalPattern = findOrCreatePattern(patternId);
@@ -1170,6 +1171,41 @@
 	export function playPattern() {
 		transportPlayPattern(transportTarget());
 	}
+
+	function laneSongIndex(): number | undefined {
+		return projectStore.independentOrders ? songIndex : undefined;
+	}
+
+	// With a free view, edits reach the pattern that is playing (and the queued next one).
+	$effect(() => {
+		const edited = patterns;
+		untrack(() => {
+			if (playbackFollowStore.follow || !services.audioService.playing) return;
+			const playhead = playbackFollowStore.playheadFor(laneSongIndex());
+			if (!playhead || !chipProcessor) return;
+			const playPatternId = services.audioService.getPlayPatternId();
+			const indexes =
+				playPatternId !== null
+					? [0]
+					: [...new Set([playhead.orderIndex, (playhead.orderIndex + 1) % patternOrder.length])];
+			for (const index of indexes) {
+				const id = playPatternId ?? patternOrder[index];
+				const pattern = edited.find((item) => item.id === id);
+				if (pattern) chipProcessor.sendRequestedPattern(pattern, index);
+			}
+		});
+	});
+
+	$effect(() => {
+		if (!playbackStore.isPlaying) playbackFollowStore.clearPlayheads();
+	});
+
+	$effect(() => {
+		playbackFollowStore.playheads;
+		untrack(() => {
+			if (ctx && renderer) draw();
+		});
+	});
 
 	function loopRows(): { startRow: number; endRow: number } | null {
 		if (!currentPattern) return null;
@@ -1576,6 +1612,15 @@
 					ctx.fillStyle = LOOP_MARKER_COLOR;
 					ctx.fillRect(0, y, 4, lineHeight);
 				}
+
+				const playhead =
+					isCurrentPattern && playbackStore.isPlaying
+						? playbackFollowStore.playheadFor(laneSongIndex())
+						: undefined;
+				if (playhead?.patternId === currentPattern?.id && playhead?.row === row.rowIndex) {
+					ctx.fillStyle = 'rgba(34, 197, 94, 0.28)';
+					ctx.fillRect(0, y, ctx.canvas.clientWidth, lineHeight);
+				}
 			}
 		}
 
@@ -1764,7 +1809,7 @@
 	}
 
 	function moveRow(delta: number) {
-		if (playbackStore.isPlaying) return;
+		if (playbackFollowStore.editLocked) return;
 
 		const pattern = currentPattern || ensurePatternExists();
 		if (!pattern) return;
@@ -1844,22 +1889,22 @@
 				pasteSelectionWithoutErasing();
 				return;
 			case 'increment-value':
-				if (!playbackStore.isPlaying) incrementFieldValue(1, false, '+');
+				if (!playbackFollowStore.editLocked) incrementFieldValue(1, false, '+');
 				return;
 			case 'decrement-value':
-				if (!playbackStore.isPlaying) incrementFieldValue(-1, false, '-');
+				if (!playbackFollowStore.editLocked) incrementFieldValue(-1, false, '-');
 				return;
 			case 'transpose-octave-up':
-				if (!playbackStore.isPlaying) incrementFieldValue(1, true, '+');
+				if (!playbackFollowStore.editLocked) incrementFieldValue(1, true, '+');
 				return;
 			case 'transpose-octave-down':
-				if (!playbackStore.isPlaying) incrementFieldValue(-1, true, '-');
+				if (!playbackFollowStore.editLocked) incrementFieldValue(-1, true, '-');
 				return;
 			case 'swap-channel-left':
-				if (!playbackStore.isPlaying) swapChannelLeft();
+				if (!playbackFollowStore.editLocked) swapChannelLeft();
 				return;
 			case 'swap-channel-right':
-				if (!playbackStore.isPlaying) swapChannelRight();
+				if (!playbackFollowStore.editLocked) swapChannelRight();
 				return;
 			case 'insert-pattern-row':
 				insertPatternRow();
@@ -1875,17 +1920,17 @@
 		const pattern = findOrCreatePattern(patternId);
 
 		return {
-			isPlaying: playbackStore.isPlaying,
+			isPlaying: playbackFollowStore.editLocked,
 			selectedColumn,
 			selectedRow,
 			currentPatternOrderIndex,
 			pattern,
 			hasSelection,
 			onUndo: () => {
-				if (!playbackStore.isPlaying) undoRedoStore.undo();
+				if (!playbackFollowStore.editLocked) undoRedoStore.undo();
 			},
 			onRedo: () => {
-				if (!playbackStore.isPlaying) undoRedoStore.redo();
+				if (!playbackFollowStore.editLocked) undoRedoStore.redo();
 			},
 			onCopy: copySelection,
 			onCut: cutSelection,
@@ -2425,7 +2470,7 @@
 	}
 
 	function updateColumnHover(clientX: number, clientY: number, x: number, y: number): void {
-		if (mouseDownCell || playbackStore.isPlaying) {
+		if (mouseDownCell || playbackFollowStore.editLocked) {
 			clearColumnHover();
 			return;
 		}
@@ -2592,7 +2637,7 @@
 		}
 
 		if (cell.orderIndex !== currentPatternOrderIndex) {
-			if (!playbackStore.isPlaying) {
+			if (!playbackFollowStore.editLocked) {
 				jumpToOrderRow(cell.orderIndex, cell.row, cell.column);
 			}
 			canvas.focus();
@@ -2654,7 +2699,7 @@
 			}
 		}
 
-		if (playbackStore.isPlaying) {
+		if (playbackFollowStore.editLocked) {
 			selectedColumn = cell.column;
 			canvas.focus();
 			draw();
@@ -2703,7 +2748,7 @@
 		}
 
 		if (!currentPattern || !renderer || !textParser) return;
-		if (!mouseDownCell || playbackStore.isPlaying) return;
+		if (!mouseDownCell || playbackFollowStore.editLocked) return;
 
 		const cell = findCellAtPosition(x, y);
 		if (!cell || cell.orderIndex !== currentPatternOrderIndex) return;
@@ -3855,6 +3900,17 @@
 		if (pending.timestamp < playbackStartTime) return false;
 		if (!orderIndexGate.consume(pending.orderIndex)) return false;
 
+		if (!playbackFollowStore.follow) {
+			const orderIndex = pending.orderIndex ?? currentPatternOrderIndex;
+			playbackFollowStore.setPlayhead({
+				songIndex: laneSongIndex(),
+				orderIndex,
+				patternId: services.audioService.getPlayPatternId() ?? patternOrder[orderIndex],
+				row: pending.row
+			});
+			return true;
+		}
+
 		selectedRow = pending.row;
 		if (pending.orderIndex !== undefined && services.audioService.getPlayPatternId() === null) {
 			currentPatternOrderIndex = pending.orderIndex;
@@ -3884,6 +3940,11 @@
 			playbackSeekScheduler.cancel();
 			return;
 		}
+		// Browsing to another pattern must not restart playback when the view is free.
+		if (!playbackFollowStore.follow) {
+			lastPatternOrderIndexFromPlayback = currentPatternOrderIndex;
+			return;
+		}
 		if (currentPatternOrderIndex === lastPatternOrderIndexFromPlayback) {
 			return;
 		}
@@ -3900,7 +3961,7 @@
 		const index = selectedIndex ?? currentPatternOrderIndex;
 		discardPendingPlaybackPosition(index);
 		lastPatternOrderIndexFromPlayback = index;
-		if (!isPlaybackMaster || !playbackStore.isPlaying) return;
+		if (!isPlaybackMaster || !playbackFollowStore.editLocked) return;
 		if (immediate) {
 			playbackSeekScheduler.flush();
 			return;
