@@ -19,6 +19,8 @@ export interface PlayFromRowOptions {
 	loopTicks?: number;
 	/** Last row (inclusive) of a row loop that starts at the playback row. */
 	loopEndRow?: number;
+	/** Looped order positions. */
+	loopOrders?: { startIndex: number; endIndex: number };
 	/** Limits the row loop to one chip when songs have independent orders. */
 	loopChipIndex?: number;
 }
@@ -352,6 +354,9 @@ export class AudioService {
 				options?.loopTicks,
 				options?.loopChipIndex === undefined || options.loopChipIndex === index
 					? options?.loopEndRow
+					: undefined,
+				options?.loopChipIndex === undefined || options.loopChipIndex === index
+					? options?.loopOrders
 					: undefined
 			);
 		});

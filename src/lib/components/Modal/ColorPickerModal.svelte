@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Button from '../Button/Button.svelte';
 	import { ModalPanel } from '../ModalPanel';
+	import ColorPalette from './ColorPalette.svelte';
 	import { parseHexColor } from '../../utils/hex-color';
 
 	let {
@@ -35,6 +36,13 @@
 		hexInputValue = value;
 	}
 
+	function pickColor(color: string) {
+		selectedColor = color;
+		hexInputValue = color;
+	}
+
+	let palette = $state<ColorPalette | null>(null);
+
 	function handleSave() {
 		resolve?.(selectedColor);
 	}
@@ -46,12 +54,21 @@
 
 <ModalPanel {title} width="w-80" compact>
 	{#snippet children()}
-		<div class="flex items-center gap-3">
+		<ColorPalette bind:this={palette} dragged={selectedColor} onPick={pickColor} />
+		<div class="mt-3 flex items-center gap-3">
 			<input
 				type="color"
 				value={selectedColor}
 				oninput={handleColorPickerInput}
-				class="h-10 w-14 cursor-pointer rounded border border-[var(--color-app-border)] bg-transparent p-0" />
+				onpointerdown={(e) => palette?.startDrag(e)}
+				onpointermove={(e) => palette?.moveDrag(e)}
+				onpointerup={(e) => palette?.endDrag(e)}
+				onpointercancel={() => palette?.cancelDrag()}
+				onclick={(e) => {
+					if (palette?.consumeDrag()) e.preventDefault();
+				}}
+				title="Click to choose a color, or drag it onto a square to save it"
+				class="h-10 w-14 cursor-pointer touch-none rounded border border-[var(--color-app-border)] bg-transparent p-0" />
 			<input
 				type="text"
 				bind:value={hexInputValue}

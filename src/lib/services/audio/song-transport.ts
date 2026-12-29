@@ -145,6 +145,41 @@ export function transportPlaySelection(
 	}
 }
 
+/** Plays from the top of a position inside the looped range of the order. */
+export function transportPlayOrderLoop(
+	target: SongTransportTarget,
+	orderIndex: number,
+	loopOrders: { startIndex: number; endIndex: number }
+): boolean {
+	if (!target.audioReady) {
+		console.warn(AUDIO_UNAVAILABLE);
+		return false;
+	}
+
+	try {
+		if (!target.hasPattern) {
+			console.warn(NO_PATTERN);
+			return false;
+		}
+
+		target.initPlayback();
+		target.follow.discardPending();
+		target.follow.clearGate();
+		target.markPlaying();
+		target.playFromRow(
+			0,
+			orderIndex,
+			target.getSpeedForPlayPattern ?? target.fallbackSpeed,
+			{ ...target.buildCarry(orderIndex, 0), loopOrders }
+		);
+		return true;
+	} catch (error) {
+		console.error('Error during pattern loop playback:', error);
+		target.stop();
+		return false;
+	}
+}
+
 export function transportTogglePlayback(target: SongTransportTarget): boolean {
 	if (!target.audioReady) {
 		console.warn(AUDIO_UNAVAILABLE);

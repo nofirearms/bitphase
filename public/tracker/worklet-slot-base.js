@@ -56,6 +56,12 @@ export class WorkletSlotBase {
 		this.timelinePattern.handleUpdateOrder(data);
 	}
 
+	handleSetLoopOrders({ loopOrders }) {
+		this._slotState().timeline.setLoopOrders(loopOrders);
+		// The next pattern may differ now, so it has to be requested again.
+		this.timelinePattern.nextPatternRequested = false;
+	}
+
 	handleSetPatternData(data) {
 		this.timelinePattern.handleSetPatternData(data, {
 			paused: this.paused,
@@ -139,7 +145,15 @@ export class WorkletSlotBase {
 		this._afterPlaybackPositionSet(state.timeline.currentRow);
 	}
 
-	handlePlayFromRow({ row, patternOrderIndex, speed, carry, loopTicks, loopEndRow }) {
+	handlePlayFromRow({
+		row,
+		patternOrderIndex,
+		speed,
+		carry,
+		loopTicks,
+		loopEndRow,
+		loopOrders
+	}) {
 		if (!this._isReadyForPlayback()) {
 			console.warn('Play aborted: worklet slot not ready');
 			return;
@@ -169,6 +183,10 @@ export class WorkletSlotBase {
 
 		if (loopEndRow !== undefined) {
 			state.timeline.setLoopRows(state.timeline.currentPatternOrderIndex, row, loopEndRow);
+		}
+
+		if (loopOrders) {
+			state.timeline.setLoopOrders(loopOrders);
 		}
 
 		this.timelinePattern.postPositionUpdate();

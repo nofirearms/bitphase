@@ -29,6 +29,10 @@ export interface PatternCell {
 	isDragging?: boolean;
 	orderIndexColor?: string;
 	isLoopMarker?: boolean;
+	/** Part of the loop over several positions. */
+	isInLoop?: boolean;
+	/** Picked with Shift. */
+	isRangeSelected?: boolean;
 	isMissingPattern?: boolean;
 	isDimmed?: boolean;
 	/** The list takes the input, and this is where it goes. */
@@ -102,7 +106,9 @@ export class PatternOrderRenderer extends BaseCanvasRenderer {
 		}
 
 		this.drawCellBackground(cell, rect);
+		this.drawCellRangeSelection(cell, rect);
 		this.drawCellLoopMarkerAccent(cell, rect);
+		this.drawCellLoopRange(cell, rect);
 		this.drawCellText(cell, rect, isEmpty);
 		this.drawCellEditingIndicator(cell, rect);
 		this.drawCellSelectionIndicator(cell);
@@ -231,6 +237,28 @@ export class PatternOrderRenderer extends BaseCanvasRenderer {
 		this.save();
 		if (cell.isDimmed) this.ctx.globalAlpha *= DIMMED_TEXT_ALPHA;
 		this.fillRect(rect.x + 1, rect.y + 1, 3, rect.height - 2, markerColor);
+		this.restore();
+	}
+
+	private drawCellRangeSelection(cell: PatternCell, { x, y, width, height }: CellRect): void {
+		if (!cell.isRangeSelected) return;
+
+		this.save();
+		this.ctx.globalAlpha *= 0.3;
+		this.fillRect(x, y, width, height, this.orderColors.orderText);
+		this.restore();
+	}
+
+	/** A bar on the side opposite to the song loop marker. */
+	private drawCellLoopRange(cell: PatternCell, { x, y, width, height }: CellRect): void {
+		if (!cell.isInLoop) return;
+
+		const color = cell.orderIndexColor
+			? getContrastingTextColor(cell.orderIndexColor)
+			: this.orderColors.orderText;
+		this.save();
+		if (this.horizontal) this.fillRect(x, y + height - 3, width, 3, color);
+		else this.fillRect(x + width - 4, y, 3, height, color);
 		this.restore();
 	}
 

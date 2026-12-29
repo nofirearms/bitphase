@@ -1,3 +1,4 @@
+import type { OrderRange } from '../../stores/loop-region.svelte';
 import type { Chip } from '../types';
 import type { Pattern, Instrument } from '../../models/song';
 import type { Table } from '../../models/project';
@@ -62,8 +63,11 @@ export interface ChipProcessor
 		speed?: number | null,
 		carry?: PlaybackCarryState | null,
 		loopTicks?: number,
-		loopEndRow?: number
+		loopEndRow?: number,
+		loopOrders?: OrderRange
 	): void;
+	/** Changes or removes the looped order positions during playback. */
+	setLoopOrders(loopOrders: OrderRange | null): void;
 	stop(): void;
 	updateOrder(order: number[], loopPointId: number, independent?: boolean): void;
 	sendInitPattern(pattern: Pattern, patternOrderIndex: number): void;

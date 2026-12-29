@@ -61,7 +61,9 @@ export type MixerSlotCommand =
 			carry?: PlaybackCarryState | null;
 			loopTicks?: number;
 			loopEndRow?: number;
+			loopOrders?: { startIndex: number; endIndex: number };
 	  }
+	| { type: 'set_loop_orders'; loopOrders: { startIndex: number; endIndex: number } | null }
 	| { type: 'stop' }
 	| { type: 'update_order'; order: number[]; loopPointId: number; independent?: boolean }
 	| { type: 'init_pattern'; pattern: Pattern; patternOrderIndex: number }

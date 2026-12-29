@@ -1,3 +1,4 @@
+import type { OrderRange } from '../../stores/loop-region.svelte';
 import type { Chip } from '../types';
 import type { Pattern, Instrument } from '../../models/song';
 import type { Table } from '../../models/project';
@@ -154,7 +155,8 @@ export abstract class MixerWorkletChipProcessor<TChipCommand extends MixerChipCo
 		speed?: number | null,
 		carry?: PlaybackCarryState | null,
 		loopTicks?: number,
-		loopEndRow?: number
+		loopEndRow?: number,
+		loopOrders?: OrderRange
 	): void {
 		this.bridge.sendCommand({
 			type: 'play_from_row',
@@ -163,8 +165,13 @@ export abstract class MixerWorkletChipProcessor<TChipCommand extends MixerChipCo
 			speed,
 			carry,
 			loopTicks,
-			loopEndRow
+			loopEndRow,
+			loopOrders
 		});
+	}
+
+	setLoopOrders(loopOrders: OrderRange | null): void {
+		this.bridge.sendCommand({ type: 'set_loop_orders', loopOrders });
 	}
 
 	stop(): void {

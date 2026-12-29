@@ -996,8 +996,9 @@
 		);
 	}
 
-	/** Makes the selection the loop. Without a selection it removes the loop. */
+	/** Makes the selected positions or rows the loop. Without a selection it removes the loop. */
 	export function loopSelection() {
+		if (loopRegionStore.loopSelectedOrders()) return;
 		const bounds = hasSelection() ? getSelectionBounds() : null;
 		if (!bounds || !currentPattern) {
 			loopRegionStore.clear();
@@ -2279,6 +2280,7 @@
 	}
 
 	function handleMouseEnter(event: MouseEvent): void {
+		loopRegionStore.clearSelection();
 		if (canvas) {
 			const rect = canvas.getBoundingClientRect();
 			const y = event.clientY - rect.top;
@@ -2359,6 +2361,7 @@
 
 		const placingCursor = !isActive;
 		canvas.focus();
+		loopRegionStore.clearSelection();
 		const selection = window.getSelection();
 		if (selection) {
 			selection.removeAllRanges();

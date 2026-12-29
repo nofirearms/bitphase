@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { loopRegionStore } from '../../stores/loop-region.svelte';
+import { loopRegionStore, type LaneOrderRange } from '../../stores/loop-region.svelte';
 import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 import { undoRedoStore } from '../../stores/undo-redo.svelte';
 import { patternEditingChip } from '../../chips/ay/pt3-pattern-editing';
@@ -15,6 +15,7 @@ import { findLastSpeedCommand } from '../audio/playback-speed';
 import {
 	transportPlayFromCursor,
 	transportPlayFromPosition,
+	transportPlayOrderLoop,
 	transportPlayPattern,
 	transportPlaySelection,
 	transportTogglePlayback,
@@ -57,6 +58,8 @@ export class SongSession {
 	editorRevision = $state(0);
 	private readonly followers: PlaybackFollower[] = [];
 	private laneFollower = new LaneFollower();
+	/** The order loop that the current playback follows. */
+	private playingOrders: LaneOrderRange | null = null;
 
 	constructor(private readonly audio: AudioService) {}
 
@@ -91,6 +94,8 @@ export class SongSession {
 		$effect(() => this.alignLanes());
 
 		$effect(() => this.sendLiveEdits());
+
+		$effect(() => this.sendLoopChanges());
 
 		$effect(() => {
 			if (!playbackStore.isPlaying) untrack(() => playbackFollowStore.clearPlayheads());
@@ -278,12 +283,55 @@ export class SongSession {
 			this.stop();
 			return;
 		}
+		const orders = this.orderLoop(songIndex);
+		const orderIndex = this.orderIndex(songIndex);
+		if (orders && orderIndex >= orders.startIndex && orderIndex <= orders.endIndex) {
+			this.playOrderLoop(songIndex, orders.startIndex);
+			return;
+		}
 		const pattern = this.patternAt(songIndex);
 		const loop = pattern
 			? loopRegionStore.rowsFor(pattern.id, pattern.length, this.playheadLane(songIndex))
 			: null;
 		if (loop) transportPlaySelection(this.transport(songIndex), loop.startRow, loop.endRow);
 		else this.playPattern(songIndex);
+	}
+
+	private orderLoop(songIndex: number) {
+		return loopRegionStore.ordersFor(
+			projectStore.orderForSong(songIndex).patternOrder.length,
+			this.playheadLane(songIndex)
+		);
+	}
+
+	private playOrderLoop(songIndex: number, orderIndex: number): void {
+		const orders = this.orderLoop(songIndex);
+		if (!orders) return;
+		if (playbackFollowStore.follow) {
+			this.follower(this.laneOf(songIndex)).armAt(orderIndex, 0);
+		}
+		transportPlayOrderLoop(this.transport(songIndex), orderIndex, orders);
+		this.playingOrders = loopRegionStore.orders;
+	}
+
+	/** Setting or removing the order loop takes effect without restarting playback. */
+	private sendLoopChanges(): void {
+		const loop = loopRegionStore.orders;
+		untrack(() => {
+			if (!this.audio.playing || this.audio.getPlayPatternId() !== null) return;
+			if (loop === this.playingOrders) return;
+			this.playingOrders = loop;
+			this.chipProcessors.forEach((processor, index) => {
+				const lane = this.playheadLane(index);
+				if (loop && loop.songIndex !== lane) return;
+				processor.setLoopOrders(
+					loopRegionStore.ordersFor(
+						projectStore.orderForSong(index).patternOrder.length,
+						lane
+					)
+				);
+			});
+		});
 	}
 
 	private playheadLane(songIndex: number): number | undefined {
@@ -301,10 +349,14 @@ export class SongSession {
 				if (!playhead || !patterns) return;
 				const { patternOrder } = projectStore.orderForSong(index);
 				const loopedId = this.audio.getPlayPatternId();
+				const loop = this.playingOrders;
+				const next =
+					loop?.songIndex === this.playheadLane(index) &&
+					loop?.endIndex === playhead.orderIndex
+						? loop.startIndex
+						: (playhead.orderIndex + 1) % patternOrder.length;
 				const positions =
-					loopedId !== null
-						? [0]
-						: [...new Set([playhead.orderIndex, (playhead.orderIndex + 1) % patternOrder.length])];
+					loopedId !== null ? [0] : [...new Set([playhead.orderIndex, next])];
 				for (const position of positions) {
 					const id = loopedId ?? patternOrder[position];
 					const pattern = patterns.find((item) => item.id === id);
@@ -355,7 +407,13 @@ export class SongSession {
 			isPatternOnly: () => session.audio.getPlayPatternId() !== null,
 			restartPlayback: () => {
 				session.audio.stop();
-				session.togglePlayback(lane);
+				const orders = session.orderLoop(lane);
+				const position = session.orderIndex(lane);
+				if (orders && position >= orders.startIndex && position <= orders.endIndex) {
+					session.playOrderLoop(lane, position);
+				} else {
+					session.togglePlayback(lane);
+				}
 			},
 			freeView: () => !playbackFollowStore.follow,
 			showPlayhead: (row, orderIndex) => {
@@ -509,6 +567,7 @@ export class SongSession {
 		};
 		const laneSpeed = (index: number) => projectStore.orderForSong(index).initialSpeed;
 		let patternOnly = false;
+		this.playingOrders = null;
 
 		return createPatternSessionTransport({
 			audioReady: () => !!processors[songIndex]?.isAudioNodeAvailable(),

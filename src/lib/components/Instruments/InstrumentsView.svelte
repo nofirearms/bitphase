@@ -368,30 +368,7 @@
 		if (!newId) return;
 		const copy = cloneInstrument(instrument, { id: newId, name: instrument.name + ' (Copy)' });
 
-		const beforeInstruments = projectStore.cloneForHistory(projectStore.instruments);
-		projectStore.bankInstruments = [...allInstruments, copy];
-		const entry = projectStore.recordHistory(
-			{
-				type: 'instrument.copy',
-				label: `Copy instrument ${instrument.id}`,
-				affectedDomains: ['instruments']
-			},
-			[
-				projectStore.createSetDiff(
-					['instruments'],
-					beforeInstruments,
-					projectStore.instruments
-				)
-			]
-		);
-		if (projectStore.pt3Mode && !entry) return;
-		sortInstrumentsAndSyncSelection(newId);
-		editorStateStore.setCurrentInstrumentForChip(chip.type, newId);
-		services.audioService.updateInstruments(projectStore.instruments);
-		await tick();
-		instrumentListScrollRef
-			?.querySelector(`[data-instrument-index="${selectedInstrumentIndex}"]`)
-			?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+		await addCopy(copy, 'instrument.copy', `Copy instrument ${instrument.id}`);
 	}
 
 	function updateInstrumentId(index: number, newId: string): void {
@@ -532,29 +509,56 @@
 	async function openRandomize(): Promise<void> {
 		const instrument = chipInstruments[selectedInstrumentIndex];
 		if (!chip || !instrument) return;
-		const result: Instrument | undefined = await open(RandomizeInstrumentModal, {
-			instrument,
-			fields: chip.instrument.mixerMacroFields,
-			audioService: services.audioService
-		});
-		if (!result) return;
-
-		const before = projectStore.cloneForHistory(projectStore.instruments);
-		projectStore.bankInstruments = projectStore.bankInstruments.map((item) =>
-			item.id === instrument.id && item.songIndex === instrument.songIndex
-				? { ...item, macros: result.macros }
-				: item
-		);
-		projectStore.recordHistory(
+		const freeId = getNextAvailableInstrumentId(allInstruments.map((inst) => inst.id));
+		const canCreate = !!freeId && allInstruments.length < maxInstruments;
+		const result: { instrument: Instrument; name: string } | undefined = await open(
+			RandomizeInstrumentModal,
 			{
-				type: 'instrument.replace',
-				label: `Randomize instrument ${instrument.id}`,
-				affectedDomains: ['instruments']
-			},
-			[projectStore.createSetDiff(['instruments'], before, projectStore.instruments)]
+				instrument,
+				fields: chip.instrument.mixerMacroFields,
+				audioService: services.audioService,
+				defaultName: canCreate
+					? defaultInstrumentName(freeId, projectStore.pt3Mode)
+					: '',
+				canCreate
+			}
 		);
+		if (!result || !canCreate) return;
+
+		await addCopy(
+			cloneInstrument(result.instrument, { id: freeId, name: result.name }),
+			'instrument.add',
+			`Add random instrument ${freeId}`
+		);
+	}
+
+	/** Adds a ready instrument to the list and makes it the current one. */
+	async function addCopy(
+		added: Instrument,
+		type: 'instrument.add' | 'instrument.copy',
+		label: string
+	): Promise<void> {
+		if (!chip) return;
+		const beforeInstruments = projectStore.cloneForHistory(projectStore.instruments);
+		projectStore.bankInstruments = [...allInstruments, added];
+		const entry = projectStore.recordHistory(
+			{ type, label, affectedDomains: ['instruments'] },
+			[
+				projectStore.createSetDiff(
+					['instruments'],
+					beforeInstruments,
+					projectStore.instruments
+				)
+			]
+		);
+		if (projectStore.pt3Mode && !entry) return;
+		sortInstrumentsAndSyncSelection(added.id);
+		editorStateStore.setCurrentInstrumentForChip(chip.type, added.id);
 		services.audioService.updateInstruments(projectStore.instruments);
-		requestPatternRedraw?.();
+		await tick();
+		instrumentListScrollRef
+			?.querySelector(`[data-instrument-index="${selectedInstrumentIndex}"]`)
+			?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 	}
 
 	function getInstrumentIdError(index: number, id: string): string | null {

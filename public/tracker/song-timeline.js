@@ -9,6 +9,8 @@ class SongTimeline {
 		this.loopRegion = null;
 		/** @type {{ orderIndex: number, startRow: number, endRow: number, speed: number } | null} */
 		this.loopRows = null;
+		/** @type {{ startIndex: number, endIndex: number, speed: number } | null} */
+		this.loopOrders = null;
 		this.currentPatternOrderIndex = 0;
 		this.loopPointId = 0;
 		this.intFrequency = DEFAULT_SONG_HZ;
@@ -42,6 +44,7 @@ class SongTimeline {
 		this._patternJump = null;
 		this.loopRegion = null;
 		this.loopRows = null;
+		this.loopOrders = null;
 		this._setupTempo();
 	}
 
@@ -53,6 +56,17 @@ class SongTimeline {
 	setLoopRows(orderIndex, startRow, endRow) {
 		this.loopRows =
 			endRow >= startRow ? { orderIndex, startRow, endRow, speed: this.currentSpeed } : null;
+	}
+
+	/** Loops the order positions startIndex..endIndex (inclusive). Without a range, removes it. */
+	setLoopOrders(range) {
+		this.loopOrders = range
+			? {
+					startIndex: range.startIndex,
+					endIndex: range.endIndex,
+					speed: this.loopOrders?.speed ?? this.currentSpeed
+				}
+			: null;
 	}
 
 	_restartLoopRows(leaderPatternLength) {
@@ -137,6 +151,9 @@ class SongTimeline {
 	getNextPatternOrderIndex(currentPatternOrderIndex = this.currentPatternOrderIndex) {
 		const orderLength = this.patternOrder.length;
 		if (orderLength <= 0) return 0;
+		if (this.loopOrders?.endIndex === currentPatternOrderIndex) {
+			return this.loopOrders.startIndex;
+		}
 		const nextPatternOrderIndex = currentPatternOrderIndex + 1;
 		if (nextPatternOrderIndex < orderLength) {
 			return nextPatternOrderIndex;
@@ -219,10 +236,11 @@ class SongTimeline {
 		if (this.isLastRowOfPattern(len)) {
 			this.currentRow = this.pendingJumpRow() ?? 0;
 			this._patternJump = null;
-			this.currentPatternOrderIndex++;
-			if (this.currentPatternOrderIndex >= this.patternOrder.length) {
-				this.currentPatternOrderIndex = this.getLoopPointIndex();
+			const loop = this.loopOrders;
+			if (loop && loop.endIndex === this.currentPatternOrderIndex) {
+				this.setSpeed(loop.speed);
 			}
+			this.currentPatternOrderIndex = this.getNextPatternOrderIndex();
 			return true;
 		}
 		this.currentRow++;

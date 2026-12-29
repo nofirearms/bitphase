@@ -6,6 +6,7 @@
 	import { PatternService } from '../../services/pattern/pattern-service';
 	import { PatternOrderRenderer } from '../../ui-rendering/pattern-order-renderer';
 	import { playbackStore } from '../../stores/playback.svelte';
+	import { loopRegionStore } from '../../stores/loop-region.svelte';
 	import { themeService } from '../../services/theme/theme-service';
 	import { settingsStore } from '../../stores/settings.svelte';
 	import IconCarbonUnlink from '~icons/carbon/unlink';
@@ -65,6 +66,7 @@
 	const patternOrder = $derived(order.patternOrder);
 	const patternOrderColors = $derived(order.patternOrderColors);
 	const loopPointId = $derived(order.loopPointId);
+	const loopLane = $derived(independent ? songIndex : undefined);
 	const lanePatterns = $derived(
 		independent ? [projectStore.patterns[songIndex] ?? []] : projectStore.patterns
 	);
@@ -167,6 +169,8 @@
 		patternOrderColors;
 		stripScroll;
 		isActive;
+		loopRegionStore.orders;
+		loopRegionStore.selection;
 
 		if (needsSetup || !ctx) {
 			ctx = canvas.getContext('2d')!;
@@ -461,6 +465,9 @@
 		renderer.drawBackground(canvasHeight);
 
 		const { startIndex, endIndex } = getVisibleRange();
+		const looped = loopRegionStore.ordersFor(patternOrder.length, loopLane);
+		const picked = loopRegionStore.selection;
+		const selected = picked && picked.songIndex === loopLane ? picked : null;
 
 		for (let i = startIndex; i <= endIndex; i++) {
 			if (i < 0 || i >= patternOrder.length) continue;
@@ -490,6 +497,8 @@
 				isDragging: isDraggingThis,
 				orderIndexColor: patternOrderColors[i],
 				isLoopMarker: i === loopPointId,
+				isInLoop: !!looped && i >= looped.startIndex && i <= looped.endIndex,
+				isRangeSelected: !!selected && i >= selected.startIndex && i <= selected.endIndex,
 				isMissingPattern: hasSongs && pattern === undefined,
 				isDimmed: isLane && !isActive,
 				isFocused: isActive
@@ -534,6 +543,13 @@
 		const clickedIndex = indexAt(along);
 
 		if (clickedIndex >= 0 && clickedIndex < patternOrder.length) {
+			// Shift picks a range and leaves the current position where it is.
+			if (event.shiftKey) {
+				finishPatternEdit();
+				extendSelection(clickedIndex);
+				return;
+			}
+			loopRegionStore.clearSelection();
 			if (playbackStore.isPlaying && clickedIndex === currentPatternOrderIndex) {
 				return;
 			}
@@ -553,7 +569,20 @@
 		}
 	}
 
-	function handleMouseDown(event: PointerPosition): void {
+	function selectionHead(): number {
+		const picked = loopRegionStore.selection;
+		if (!picked || picked.songIndex !== loopLane) return currentPatternOrderIndex;
+		return picked.anchor === picked.startIndex ? picked.endIndex : picked.startIndex;
+	}
+
+	function extendSelection(head: number): void {
+		const picked = loopRegionStore.selection;
+		const anchor =
+			picked && picked.songIndex === loopLane ? picked.anchor : currentPatternOrderIndex;
+		loopRegionStore.select(anchor, head, loopLane);
+	}
+
+	function handleMouseDown(event: PointerPosition & { shiftKey?: boolean }): void {
 		if (isDragging) return;
 
 		onActivate?.();
@@ -561,7 +590,7 @@
 
 		const { along, across } = locate(event);
 
-		if (across < padding || across > laneWidth) return;
+		if (across < padding || across > laneWidth || event.shiftKey) return;
 
 		const clickedIndex = indexAt(along);
 
@@ -587,6 +616,7 @@
 		);
 		order.patternOrder = result.newPatternOrder;
 		moveColor(fromIndex, toIndex);
+		loopRegionStore.orderMoved(fromIndex, toIndex, loopLane);
 		adjustLoopPointAfterMove(fromIndex, toIndex);
 		recordPatternOrderHistory('patternOrder.move', 'Move pattern order slot', before);
 
@@ -706,6 +736,14 @@
 			? ['ArrowLeft', 'ArrowRight']
 			: ['ArrowUp', 'ArrowDown'];
 		if (key === previousKey || key === nextKey || (key >= '0' && key <= '9')) onActivate?.();
+
+		if (event.shiftKey && (key === previousKey || key === nextKey)) {
+			event.preventDefault();
+			finishPatternEdit();
+			const head = selectionHead() + (key === previousKey ? -1 : 1);
+			if (head >= 0 && head < patternOrder.length) extendSelection(head);
+			return;
+		}
 
 		if (key === previousKey) {
 			event.preventDefault();
@@ -833,6 +871,7 @@
 	}
 
 	function switchPattern(index: number, immediate = true): void {
+		loopRegionStore.clearSelection();
 		currentPatternOrderIndex = index;
 		selectedRow = 0;
 		onPatternSelect?.(index, immediate);
@@ -930,6 +969,7 @@
 		});
 		order.patternOrder = result.newPatternOrder;
 		shiftColorsAfterAdd(result.insertIndex);
+		loopRegionStore.orderInserted(result.insertIndex, loopLane);
 		adjustLoopPointAfterAdd(result.insertIndex);
 		const entry = recordPatternOrderHistory('patternOrder.add', `Add pattern ${result.newPatternId}`, before);
 		if (projectStore.pt3Mode && !entry) return;
@@ -950,6 +990,7 @@
 
 		order.patternOrder = result.newPatternOrder;
 		shiftColorsAfterRemove(index);
+		loopRegionStore.orderRemoved(index, loopLane);
 		adjustLoopPointAfterRemove(index, result.newPatternOrder.length);
 		recordPatternOrderHistory('patternOrder.remove', `Remove pattern ${patternOrder[index]}`, before);
 
@@ -986,6 +1027,7 @@
 		});
 		order.patternOrder = result.newPatternOrder;
 		shiftColorsAfterAdd(result.insertIndex);
+		loopRegionStore.orderInserted(result.insertIndex, loopLane);
 		adjustLoopPointAfterAdd(result.insertIndex);
 		const entry = recordPatternOrderHistory('patternOrder.clone', `Clone pattern ${patternOrder[index]}`, before);
 		if (projectStore.pt3Mode && !entry) return;
@@ -1081,6 +1123,7 @@
 	export function runPositionAction(action: string, index = currentPatternOrderIndex): void {
 		// The action can move the positions, so the next digit must not go to the old one.
 		finishPatternEdit();
+		loopRegionStore.clearSelection();
 		if (action === 'loop-set') {
 			const before = { loopPointId: order.loopPointId };
 			order.loopPointId = index;

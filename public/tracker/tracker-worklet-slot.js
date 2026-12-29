@@ -257,6 +257,9 @@ export class TrackerWorkletSlot extends WorkletSlotBase {
 			case 'update_order':
 				this.handleUpdateOrder(data);
 				break;
+			case 'set_loop_orders':
+				this.handleSetLoopOrders(data);
+				break;
 			case 'set_pattern_data':
 				this.handleSetPatternData(data);
 				break;

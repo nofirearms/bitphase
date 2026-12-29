@@ -21,13 +21,19 @@
 		onCloseRef,
 		instrument,
 		fields,
-		audioService
+		audioService,
+		defaultName,
+		canCreate
 	}: {
-		resolve?: (value?: Instrument) => void;
+		resolve?: (value?: { instrument: Instrument; name: string }) => void;
 		onCloseRef?: { current: (() => void) | null };
 		instrument: Instrument;
 		fields: readonly InstrumentMacroField[];
 		audioService: AudioService;
+		/** The name of the new instrument while the field is empty. */
+		defaultName: string;
+		/** False when there is no free instrument number. */
+		canCreate: boolean;
 	} = $props();
 
 	const storageKey = untrack(() => `bitphase-randomize-${instrument.chipType ?? 'ay'}`);
@@ -47,6 +53,12 @@
 
 	let settings = $state<RandomizeSettings>(loadSettings());
 	let candidate = $state.raw<Instrument | null>(null);
+	let name = $state('');
+
+	function create(): void {
+		if (!candidate || !canCreate) return;
+		resolve?.({ instrument: candidate, name: name.trim() || defaultName });
+	}
 
 	function generate(): void {
 		try {
@@ -83,9 +95,9 @@
 </script>
 
 <ModalPanel
-	title="Randomize instrument {instrument.id}"
-	subtitle="Unchecked parameters keep their current values."
-	width="w-[28rem]"
+	title="Randomize instrument"
+	subtitle="The new instrument takes unchecked parameters from instrument {instrument.id}."
+	width="w-[32rem]"
 	compact>
 	<div class="flex flex-col gap-2 text-xs text-[var(--color-app-text-primary)]">
 		<div class="flex items-center gap-4">
@@ -131,6 +143,17 @@
 				{/if}
 			{/each}
 		</div>
+		<label class="flex items-center gap-2">
+			Name
+			<input
+				type="text"
+				placeholder={defaultName}
+				class="min-w-0 flex-1 rounded border border-[var(--color-app-border)] bg-[var(--color-app-surface-secondary)] px-2 py-1 text-xs"
+				bind:value={name}
+				onkeydown={(e) => {
+					if (e.key === 'Enter') create();
+				}} />
+		</label>
 	</div>
 
 	{#snippet footer()}
@@ -139,9 +162,10 @@
 		<Button variant="secondary" disabled={!candidate} onclick={play}>Play again</Button>
 		<Button
 			variant="primary"
-			disabled={!candidate}
-			onclick={() => resolve?.(candidate ?? undefined)}>
-			Apply
+			disabled={!candidate || !canCreate}
+			title={canCreate ? '' : 'No free instrument numbers'}
+			onclick={create}>
+			Create instrument
 		</Button>
 	{/snippet}
 </ModalPanel>
