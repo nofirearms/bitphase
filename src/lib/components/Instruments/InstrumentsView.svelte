@@ -18,6 +18,8 @@
 	import { ItemGridCell } from '../ItemGridCell';
 	import { ListResizeDivider } from '../ListResizeDivider';
 	import PresetsModal from '../Modal/PresetsModal.svelte';
+	import RandomizeInstrumentModal from './RandomizeInstrumentModal.svelte';
+	import IconCarbonShuffle from '~icons/carbon/shuffle';
 	import { open } from '../../services/modal/modal-service';
 	import { downloadJson, pickFileAsText } from '../../utils/file-download';
 	import EditableIdField from '../EditableIdField/EditableIdField.svelte';
@@ -527,6 +529,34 @@
 		replaceInstrumentFromPreset(currentId, payload, `Apply preset to instrument ${currentId}`);
 	}
 
+	async function openRandomize(): Promise<void> {
+		const instrument = chipInstruments[selectedInstrumentIndex];
+		if (!chip || !instrument) return;
+		const result: Instrument | undefined = await open(RandomizeInstrumentModal, {
+			instrument,
+			fields: chip.instrument.mixerMacroFields,
+			audioService: services.audioService
+		});
+		if (!result) return;
+
+		const before = projectStore.cloneForHistory(projectStore.instruments);
+		projectStore.bankInstruments = projectStore.bankInstruments.map((item) =>
+			item.id === instrument.id && item.songIndex === instrument.songIndex
+				? { ...item, macros: result.macros }
+				: item
+		);
+		projectStore.recordHistory(
+			{
+				type: 'instrument.replace',
+				label: `Randomize instrument ${instrument.id}`,
+				affectedDomains: ['instruments']
+			},
+			[projectStore.createSetDiff(['instruments'], before, projectStore.instruments)]
+		);
+		services.audioService.updateInstruments(projectStore.instruments);
+		requestPatternRedraw?.();
+	}
+
 	function getInstrumentIdError(index: number, id: string): string | null {
 		const normalizedId = normalizeInstrumentId(id);
 		if (!isValidInstrumentId(normalizedId)) {
@@ -690,6 +720,12 @@
 						onclick={openPresets}
 						disabled={!hasSongs || chipInstruments.length === 0}
 						title="Load instrument from built-in presets" />
+					<ToolbarButton
+						icon={IconCarbonShuffle}
+						label="Random"
+						onclick={openRandomize}
+						disabled={!hasSongs || chipInstruments.length === 0}
+						title="Randomize the selected instrument" />
 				</div>
 			</div>
 

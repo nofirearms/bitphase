@@ -2,6 +2,7 @@
 	import type { Component } from 'svelte';
 	import IconCarbonMagicWandFilled from '~icons/carbon/magic-wand-filled';
 	import IconCarbonList from '~icons/carbon/list';
+	import IconCarbonTable from '~icons/carbon/data-table';
 	import type { Chip } from '../../chips/types';
 	import { resolvePaletteChipType } from '../../services/instrument/instrument-filter';
 	import {
@@ -10,6 +11,7 @@
 	} from '../../stores/selection-palette.svelte';
 	import EffectCheatSheet from './EffectCheatSheet.svelte';
 	import InstrumentSelectList from './InstrumentSelectList.svelte';
+	import TableSelectList from './TableSelectList.svelte';
 
 	let {
 		chip,
@@ -32,6 +34,7 @@
 		icon: Component<{ class?: string }>;
 	}[] = [
 		{ id: 'instruments', label: 'Instruments Picker', icon: IconCarbonMagicWandFilled },
+		{ id: 'tables', label: 'Tables Picker', icon: IconCarbonTable },
 		{ id: 'effects', label: 'Effects', icon: IconCarbonList }
 	];
 
@@ -70,6 +73,8 @@
 		]}>
 		{#if activeTabId === 'instruments'}
 			<InstrumentSelectList {chipType} />
+		{:else if activeTabId === 'tables'}
+			<TableSelectList chip={chips.find((item) => item.type === chipType) ?? chip} />
 		{:else if activeTabId === 'effects'}
 			<EffectCheatSheet {chips} />
 		{/if}

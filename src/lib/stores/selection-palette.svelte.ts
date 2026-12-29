@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'selectionPalette';
 
-export const SELECTION_PALETTE_TAB_IDS = ['instruments', 'effects'] as const;
+export const SELECTION_PALETTE_TAB_IDS = ['instruments', 'tables', 'effects'] as const;
 
 export type SelectionPaletteTabId = (typeof SELECTION_PALETTE_TAB_IDS)[number];
 
