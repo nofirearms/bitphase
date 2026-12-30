@@ -1,4 +1,5 @@
 import { normalizeInstrumentPreview } from '../../instrument/instrument-preview';
+import { readPatternColors } from '../../../utils/pattern-colors';
 import type { Chip } from '../../../chips/types';
 import { findModuleImporter, moduleImportAccept, unknownModuleMessage } from '../module-importers';
 import { octaveRangeNoteCount } from '../../../utils/note-utils';
@@ -100,16 +101,6 @@ function reconstructProject(data: FileRecord, getChip: (chipType: string) => Chi
 	const songs = songRecords.map((songData) => reconstructSong(songData, getChip));
 	const tables = recordList(data.tables)?.map((tableData) => reconstructTable(tableData)) ?? [];
 
-	const patternOrderColors =
-		typeof data.patternOrderColors === 'object' && data.patternOrderColors !== null
-			? (Object.fromEntries(
-					Object.entries(data.patternOrderColors).map(([k, v]) => [
-						parseInt(k, 10),
-						typeof v === 'string' ? v : ''
-					])
-				) as Record<number, string>)
-			: {};
-
 	let instruments: Instrument[] = [];
 	const instrumentRecords = recordList(data.instruments);
 	const legacyInstrumentRecords = recordList(songRecords[0]?.instruments);
@@ -126,6 +117,11 @@ function reconstructProject(data: FileRecord, getChip: (chipType: string) => Chi
 	const patternOrder = Array.isArray(data.patternOrder)
 		? data.patternOrder.filter((id): id is number => typeof id === 'number')
 		: [0];
+	const patternColors = readPatternColors(
+		data.patternColors,
+		data.patternOrderColors,
+		patternOrder
+	);
 	const project = new Project(
 		text(data.name),
 		text(data.author),
@@ -133,7 +129,7 @@ function reconstructProject(data: FileRecord, getChip: (chipType: string) => Chi
 		numberValue(data.loopPointId, 0),
 		patternOrder,
 		tables.length > 0 ? tables : [new Table(0, [], 0, 'Table 1')],
-		patternOrderColors,
+		patternColors,
 		instruments,
 		normalizeInitialSpeed(data.initialSpeed ?? legacySong?.initialSpeed),
 		normalizeTempo(data.tempo ?? legacySong?.tempo),
@@ -178,10 +174,10 @@ function reconstructSong(data: FileRecord, getChip: (chipType: string) => Chip |
 				Math.max(0, patternOrder.length - 1)
 			),
 			initialSpeed: normalizeInitialSpeed(sequence.initialSpeed),
-			patternOrderColors: Object.fromEntries(
-				Object.entries(sequence.patternOrderColors ?? {}).filter(
-					([, color]) => typeof color === 'string'
-				)
+			patternColors: readPatternColors(
+				sequence.patternColors,
+				sequence.patternOrderColors,
+				patternOrder
 			)
 		};
 	}

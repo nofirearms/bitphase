@@ -13,6 +13,7 @@ export interface Settings {
 	hexNumerals: boolean;
 	showOscilloscopes: boolean;
 	showSpectrum: boolean;
+	showNoteRoll: boolean;
 	showChannelVolumeBars: boolean;
 	showInstrumentPreview: boolean;
 	previewFullRow: boolean;

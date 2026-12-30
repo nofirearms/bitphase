@@ -220,6 +220,14 @@ export const settingsItems: SettingsItem[] = [
 		category: 'appearance'
 	},
 	{
+		label: 'Show Note Roll',
+		description: 'Display the notes being played, scrolling from right to left',
+		type: 'toggle',
+		defaultValue: true,
+		setting: 'showNoteRoll',
+		category: 'appearance'
+	},
+	{
 		label: 'Show Channel Volume Bars',
 		description: 'Display live volume meters under pattern editor channel headers',
 		type: 'toggle',

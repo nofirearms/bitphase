@@ -18,7 +18,7 @@ function makeThreeAyProject() {
 		patternOrder: [1, 0, 1],
 		loopPointId: 1,
 		initialSpeed: 7,
-		patternOrderColors: {}
+		patternColors: {}
 	};
 	project.songs.push(third);
 	return project;

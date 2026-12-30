@@ -5,14 +5,14 @@ import { Instrument, Note, NoteName, Pattern, Song, type SongSequence } from '@/
 
 function makeSong(
 	lengths: readonly number[],
-	sequence: Omit<SongSequence, 'patternOrderColors'>
+	sequence: Omit<SongSequence, 'patternColors'>
 ): Song {
 	const song = new Song(AY_CHIP_SCHEMA);
 	song.chipType = 'ay';
 	song.tuningTableIndex = 2;
 	song.tuningTable = resolveAYTuningTable(2, 1773400, 440);
 	song.setSetting(PT3_MODE_SETTING, true);
-	song.sequence = { ...sequence, patternOrderColors: {} };
+	song.sequence = { ...sequence, patternColors: {} };
 	song.patterns = lengths.map((length, id) => {
 		const pattern = new Pattern(id, length, AY_CHIP_SCHEMA);
 		for (let row = 0; row < length; row += 8) {

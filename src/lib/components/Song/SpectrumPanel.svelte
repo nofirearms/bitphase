@@ -3,8 +3,7 @@
 	import { playbackStore } from '../../stores/playback.svelte';
 	import { projectStore } from '../../stores/project.svelte';
 	import { instrumentColorsById } from '../../ui-rendering/instrument-pattern-colors';
-	import { DEFAULT_COLOR_PALETTE } from '../../utils/color-palette';
-	import { instrumentIdToNumber } from '../../utils/instrument-id';
+	import { instrumentDisplayColor } from '../../utils/instrument-display-color';
 	import { magnitudeSpectrum, SPECTRUM_SIZE } from '../../utils/spectrum';
 
 	let { sampleRate }: { sampleRate: () => number } = $props();
@@ -26,10 +25,7 @@
 	const colors = $derived(instrumentColorsById(projectStore.instruments));
 
 	function colorOf(id: string): string {
-		return (
-			colors.get(id) ??
-			DEFAULT_COLOR_PALETTE[instrumentIdToNumber(id) % DEFAULT_COLOR_PALETTE.length]
-		);
+		return instrumentDisplayColor(colors, id);
 	}
 
 	function reset(): void {

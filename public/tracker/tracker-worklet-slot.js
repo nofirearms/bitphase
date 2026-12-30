@@ -404,10 +404,15 @@ export class TrackerWorkletSlot extends WorkletSlotBase {
 			const row = channels[ch]?.rows?.[rowIndex];
 			const note = row?.note;
 			const instrumentId = row?.instrument ?? 0;
+			// A changed command restarts the note, so that it takes effect.
+			const effect = row?.effects?.[0];
+			const command = effect
+				? `:${effect.effect}.${effect.delay}.${effect.parameter}.${effect.tableIndex ?? ''}`
+				: '';
 			if (!note || note.name === 0 || note.name === 1) {
-				notes.push(`${instrumentId}:off`);
+				notes.push(`${instrumentId}:off${command}`);
 			} else {
-				notes.push(`${instrumentId}:${note.name}.${note.octave}`);
+				notes.push(`${instrumentId}:${note.name}.${note.octave}${command}`);
 			}
 		}
 		const globals = this._previewGlobalIdentity(pattern, rowIndex);
@@ -599,9 +604,11 @@ export class TrackerWorkletSlot extends WorkletSlotBase {
 		this.previewTickSampleCounter++;
 		if (this.previewTickSampleCounter >= this.state.timeline.samplesPerTick) {
 			this.previewTickSampleCounter = 0;
-			this.patternProcessor.processTables();
 			if (this.state.channelInstruments) {
-				this.audioDriver.processInstruments(this.state, this.registerState);
+				// The same tick as in playback, so that slides, vibrato and arpeggio run.
+				this.patternProcessor.processTrackerTick(this.registerState);
+			} else {
+				this.patternProcessor.processTables();
 			}
 		}
 		this._applyRegisterStateToEngine();

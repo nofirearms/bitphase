@@ -38,6 +38,7 @@
 	import PlaybackToneDebug from './PlaybackToneDebug.svelte';
 	import ChannelOscilloscopes from './ChannelOscilloscopes.svelte';
 	import SpectrumPanel from './SpectrumPanel.svelte';
+	import NoteRollPanel from './NoteRollPanel.svelte';
 	import { PatternService } from '../../services/pattern/pattern-service';
 	import type {
 		PatternEditorDirection,
@@ -913,6 +914,11 @@
 							songIndex={activeEditorIndex}
 							channelIndex={selectedChannelIndex}
 							{tuningTableVersion} />
+					{/if}
+					{#if settingsStore.showNoteRoll}
+						<div class="border-t border-[var(--color-app-border)]/50">
+							<NoteRollPanel />
+						</div>
 					{/if}
 					{#if settingsStore.showSpectrum}
 						<div class="border-t border-[var(--color-app-border)]/50">

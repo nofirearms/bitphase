@@ -37,7 +37,7 @@ export class HistoryClone {
 			project.loopPointId,
 			[...project.patternOrder],
 			project.tables.map((table) => this.table(table)),
-			{ ...project.patternOrderColors },
+			{ ...project.patternColors },
 			project.instruments.map((instrument) => this.instrument(instrument)),
 			project.initialSpeed,
 			project.tempo,

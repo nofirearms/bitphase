@@ -191,7 +191,7 @@ export interface SongSequence {
 	patternOrder: number[];
 	loopPointId: number;
 	initialSpeed: number;
-	patternOrderColors: Record<number, string>;
+	patternColors: Record<number, string>;
 }
 
 class Song implements ChipSettingsTarget {

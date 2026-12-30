@@ -73,7 +73,7 @@ class ProjectStore {
 	patterns = $state<Pattern[][]>([]);
 	patternOrder = $state<number[]>([]);
 	loopPointId = $state(0);
-	patternOrderColors = $state<Record<number, string>>({});
+	patternColors = $state<Record<number, string>>({});
 	tables = $state<Table[]>([]);
 	instruments = $state<Instrument[]>([]);
 	settings = $state<Record<string, unknown>>({
@@ -194,7 +194,7 @@ class ProjectStore {
 			this.songs[index]?.sequence ?? {
 				patternOrder: this.patternOrder,
 				loopPointId: this.loopPointId,
-				patternOrderColors: this.patternOrderColors,
+				patternColors: this.patternColors,
 				initialSpeed: this.getInitialSpeed()
 			}
 		);
@@ -248,13 +248,13 @@ class ProjectStore {
 		if (!this.independentOrders) {
 			copySharedSpeedCommands(this.patterns, this.orderForSong(0));
 		}
-		const { patternOrder, loopPointId, patternOrderColors, initialSpeed } =
+		const { patternOrder, loopPointId, patternColors, initialSpeed } =
 			this.orderForSong(0);
 		for (const song of this.songs) {
 			song.sequence ??= {
 				patternOrder: [...patternOrder],
 				loopPointId,
-				patternOrderColors: { ...patternOrderColors },
+				patternColors: { ...patternColors },
 				initialSpeed
 			};
 		}
@@ -273,7 +273,7 @@ class ProjectStore {
 		for (const song of this.songs) song.sequence = undefined;
 		this.patternOrder = [...sequence.patternOrder];
 		this.loopPointId = sequence.loopPointId;
-		this.patternOrderColors = { ...sequence.patternOrderColors };
+		this.patternColors = { ...sequence.patternColors };
 		this.settings = { ...this.settings, initialSpeed: sequence.initialSpeed };
 		this.patterns = patterns;
 		this.bindPatternsToSongs();
@@ -364,7 +364,7 @@ class ProjectStore {
 		const before = this.cloneForHistory(this.songs);
 		const beforeSettings = this.settings;
 		const beforePatterns = this.cloneForHistory(this.patterns);
-		const { patternOrder, loopPointId, patternOrderColors } = this;
+		const { patternOrder, loopPointId, patternColors } = this;
 		if (enabled) {
 			this.settings = this.pt3ActivationSettings();
 			this.useVortexTrackerDelays();
@@ -427,9 +427,9 @@ class ProjectStore {
 				this.createSetDiff(['patternOrder'], patternOrder, this.patternOrder),
 				this.createSetDiff(['loopPointId'], loopPointId, this.loopPointId),
 				this.createSetDiff(
-					['patternOrderColors'],
-					patternOrderColors,
-					this.patternOrderColors
+					['patternColors'],
+					patternColors,
+					this.patternColors
 				),
 				...this.diffPatterns(beforePatterns)
 			]
@@ -620,7 +620,7 @@ class ProjectStore {
 		}
 		if (entry.affectedDomains.includes('patternOrder')) {
 			this.patternOrder = [...this.patternOrder];
-			this.patternOrderColors = { ...this.patternOrderColors };
+			this.patternColors = { ...this.patternColors };
 		}
 		if (entry.affectedDomains.includes('tables')) {
 			this.tables = [...this.tables];
@@ -656,7 +656,7 @@ class ProjectStore {
 		this.patternOrder = project.patternOrder;
 		const maxLoop = Math.max(0, project.patternOrder.length - 1);
 		this.loopPointId = Math.min(Math.max(0, project.loopPointId), maxLoop);
-		this.patternOrderColors = project.patternOrderColors ?? {};
+		this.patternColors = project.patternColors ?? {};
 		this.tables = project.tables;
 		this.instruments = project.instruments;
 		if (this.pt3Mode) renameDefaultItems(this, true);
@@ -677,7 +677,7 @@ class ProjectStore {
 			this.loopPointId,
 			this.patternOrder,
 			this.tables,
-			this.patternOrderColors,
+			this.patternColors,
 			this.instruments,
 			this.getInitialSpeed(),
 			this.getTempo(),
@@ -720,11 +720,11 @@ class ProjectStore {
 	private shareOnlySongData(): void {
 		const [song] = this.songs;
 		if (song.sequence) {
-			const { patternOrder, loopPointId, patternOrderColors, initialSpeed } = song.sequence;
+			const { patternOrder, loopPointId, patternColors, initialSpeed } = song.sequence;
 			song.sequence = undefined;
 			this.patternOrder = patternOrder;
 			this.loopPointId = loopPointId;
-			this.patternOrderColors = patternOrderColors;
+			this.patternColors = patternColors;
 			this.settings = { ...this.settings, initialSpeed };
 		}
 		if (this.hasSongBanks) {

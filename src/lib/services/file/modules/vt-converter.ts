@@ -306,7 +306,7 @@ class VT2Converter {
 			patternOrder: [...module.playOrder],
 			loopPointId: module.loopPoint ?? 0,
 			initialSpeed: module.speed >= 1 && module.speed <= 255 ? Math.floor(module.speed) : 3,
-			patternOrderColors: {}
+			patternColors: {}
 		};
 		song.tuningTable = tuning.tuningTable;
 		song.tuningTableIndex = tuning.tuningTableIndex;

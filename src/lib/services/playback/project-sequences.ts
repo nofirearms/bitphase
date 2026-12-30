@@ -18,7 +18,7 @@ export function projectForSong(project: Project, songIndex: number): Project {
 		sequence.loopPointId,
 		sequence.patternOrder,
 		project.tables,
-		sequence.patternOrderColors,
+		sequence.patternColors,
 		project.instruments,
 		sequence.initialSpeed,
 		project.tempo,

@@ -12,7 +12,7 @@ describe('persisted project signals', () => {
 			songs: [],
 			patterns: [],
 			patternOrder: [0],
-			patternOrderColors: {},
+			patternColors: {},
 			loopPointId: 3,
 			settings: {},
 			tables: [],

@@ -59,13 +59,13 @@
 		set patternOrder(value: number[]) { projectStore.setSongOrderField(songIndex, 'patternOrder', value); },
 		get loopPointId() { return projectStore.orderForSong(songIndex).loopPointId; },
 		set loopPointId(value: number) { projectStore.setSongOrderField(songIndex, 'loopPointId', value); },
-		get patternOrderColors() { return projectStore.orderForSong(songIndex).patternOrderColors; },
-		set patternOrderColors(value: Record<number, string>) {
-			projectStore.setSongOrderField(songIndex, 'patternOrderColors', value);
+		get patternColors() { return projectStore.orderForSong(songIndex).patternColors; },
+		set patternColors(value: Record<number, string>) {
+			projectStore.setSongOrderField(songIndex, 'patternColors', value);
 		}
 	};
 	const patternOrder = $derived(order.patternOrder);
-	const patternOrderColors = $derived(order.patternOrderColors);
+	const patternColors = $derived(order.patternColors);
 	const loopPointId = $derived(order.loopPointId);
 	const loopLane = $derived(independent ? songIndex : undefined);
 	const lanePatterns = $derived(
@@ -167,7 +167,7 @@
 		const hover = hoveredIndex;
 		projectStore.songs.length;
 		patternsRecord;
-		patternOrderColors;
+		patternColors;
 		stripScroll;
 		isActive;
 		loopRegionStore.orders;
@@ -325,40 +325,12 @@
 		};
 	});
 
-	function shiftColorsAfterRemove(removedIndex: number): void {
-		const next: Record<number, string> = {};
-		for (const key of Object.keys(patternOrderColors).map(Number)) {
-			if (key < removedIndex) next[key] = patternOrderColors[key];
-			else if (key > removedIndex) next[key - 1] = patternOrderColors[key];
-		}
-		order.patternOrderColors = next;
-	}
-
-	function shiftColorsAfterAdd(insertedIndex: number): void {
-		const next: Record<number, string> = {};
-		for (const key of Object.keys(patternOrderColors).map(Number)) {
-			if (key < insertedIndex) next[key] = patternOrderColors[key];
-			else next[key + 1] = patternOrderColors[key];
-		}
-		order.patternOrderColors = next;
-	}
-
-	function moveColor(fromIndex: number, toIndex: number): void {
-		if (fromIndex === toIndex) return;
-		const saved = patternOrderColors[fromIndex];
-		const next: Record<number, string> = {};
-		for (const key of Object.keys(patternOrderColors).map(Number)) {
-			if (key === fromIndex) continue;
-			let target = key;
-			if (fromIndex < toIndex) {
-				if (key > fromIndex && key <= toIndex) target = key - 1;
-			} else {
-				if (key >= toIndex && key < fromIndex) target = key + 1;
-			}
-			next[target] = patternOrderColors[key];
-		}
-		if (saved !== undefined) next[toIndex] = saved;
-		order.patternOrderColors = next;
+	/** A copy of a pattern starts with the color of its source. */
+	function copyColor(fromId: number, toId: number): void {
+		const next = { ...patternColors };
+		if (patternColors[fromId] === undefined) delete next[toId];
+		else next[toId] = patternColors[fromId];
+		order.patternColors = next;
 	}
 
 	function adjustLoopPointAfterRemove(removedIndex: number, newLength: number): void {
@@ -406,7 +378,7 @@
 			patterns?: Pattern[][];
 			patternOrder?: number[];
 			loopPointId?: number;
-			patternOrderColors?: Record<number, string>;
+			patternColors?: Record<number, string>;
 		}
 	) {
 		const diffs: ProjectDiff[] = [];
@@ -423,12 +395,12 @@
 				projectStore.createSetDiff(orderPath('loopPointId'), before.loopPointId, order.loopPointId)
 			);
 		}
-		if (before.patternOrderColors) {
+		if (before.patternColors) {
 			diffs.push(
 				projectStore.createSetDiff(
-					orderPath('patternOrderColors'),
-					before.patternOrderColors,
-					order.patternOrderColors
+					orderPath('patternColors'),
+					before.patternColors,
+					order.patternColors
 				)
 			);
 		}
@@ -507,7 +479,7 @@
 				editingValue: editingPatternValue,
 				index: i,
 				isDragging: isDraggingThis,
-				orderIndexColor: patternOrderColors[i],
+				orderIndexColor: patternColors[patternOrder[i]],
 				isLoopMarker: i === loopPointId,
 				isQueued:
 					playQueueStore.queued?.orderIndex === i &&
@@ -638,7 +610,7 @@
 		const before = {
 			patternOrder: [...order.patternOrder],
 			loopPointId: order.loopPointId,
-			patternOrderColors: { ...order.patternOrderColors }
+			patternColors: { ...order.patternColors }
 		};
 		const result = PatternService.movePatternInOrder(
 			patternOrder,
@@ -646,7 +618,6 @@
 			toIndex
 		);
 		order.patternOrder = result.newPatternOrder;
-		moveColor(fromIndex, toIndex);
 		loopRegionStore.orderMoved(fromIndex, toIndex, loopLane);
 		adjustLoopPointAfterMove(fromIndex, toIndex);
 		recordPatternOrderHistory('patternOrder.move', 'Move pattern order slot', before);
@@ -983,7 +954,7 @@
 			patterns: projectStore.patterns.map((songPatterns) => [...songPatterns]),
 			patternOrder: [...order.patternOrder],
 			loopPointId: order.loopPointId,
-			patternOrderColors: { ...order.patternOrderColors }
+			patternColors: { ...order.patternColors }
 		};
 		const result = PatternService.addPatternAfterMultiChip(
 			lanePatterns,
@@ -999,7 +970,6 @@
 			updateLanePatterns(songIndex, newPatterns);
 		});
 		order.patternOrder = result.newPatternOrder;
-		shiftColorsAfterAdd(result.insertIndex);
 		loopRegionStore.orderInserted(result.insertIndex, loopLane);
 		adjustLoopPointAfterAdd(result.insertIndex);
 		const entry = recordPatternOrderHistory('patternOrder.add', `Add pattern ${result.newPatternId}`, before);
@@ -1015,12 +985,11 @@
 		const before = {
 			patternOrder: [...order.patternOrder],
 			loopPointId: order.loopPointId,
-			patternOrderColors: { ...order.patternOrderColors }
+			patternColors: { ...order.patternColors }
 		};
 		const result = PatternService.removePatternAt(patternOrder, index);
 
 		order.patternOrder = result.newPatternOrder;
-		shiftColorsAfterRemove(index);
 		loopRegionStore.orderRemoved(index, loopLane);
 		adjustLoopPointAfterRemove(index, result.newPatternOrder.length);
 		recordPatternOrderHistory('patternOrder.remove', `Remove pattern ${patternOrder[index]}`, before);
@@ -1043,8 +1012,9 @@
 			patterns: projectStore.patterns.map((songPatterns) => [...songPatterns]),
 			patternOrder: [...order.patternOrder],
 			loopPointId: order.loopPointId,
-			patternOrderColors: { ...order.patternOrderColors }
+			patternColors: { ...order.patternColors }
 		};
+		const sourceId = patternOrder[index];
 		const result = PatternService.clonePatternAfterMultiChip(
 			lanePatterns,
 			patternOrder,
@@ -1057,7 +1027,7 @@
 			updateLanePatterns(songIndex, newPatterns);
 		});
 		order.patternOrder = result.newPatternOrder;
-		shiftColorsAfterAdd(result.insertIndex);
+		copyColor(sourceId, result.newPatternOrder[result.insertIndex]);
 		loopRegionStore.orderInserted(result.insertIndex, loopLane);
 		adjustLoopPointAfterAdd(result.insertIndex);
 		const entry = recordPatternOrderHistory('patternOrder.clone', `Clone pattern ${patternOrder[index]}`, before);
@@ -1080,7 +1050,8 @@
 		const targetPatternId = patternOrder[index];
 		const before = {
 			patterns: projectStore.patterns.map((songPatterns) => [...songPatterns]),
-			patternOrder: [...order.patternOrder]
+			patternOrder: [...order.patternOrder],
+			patternColors: { ...order.patternColors }
 		};
 
 		const result = PatternService.makePatternUniqueMultiChip(
@@ -1094,7 +1065,9 @@
 		result.updatedPatterns.forEach((newPatterns, songIndex) => {
 			updateLanePatterns(songIndex, newPatterns);
 		});
+		const sourceId = order.patternOrder[index];
 		order.patternOrder = result.newPatternOrder;
+		copyColor(sourceId, result.newPatternOrder[index]);
 		const entry = recordPatternOrderHistory(
 			'patternOrder.makeUnique',
 			`Make pattern ${targetPatternId} unique`,
@@ -1172,24 +1145,24 @@
 		}
 
 		if (action === 'color-clear') {
-			const before = { patternOrderColors: { ...order.patternOrderColors } };
-			const next = { ...patternOrderColors };
-			delete next[index];
-			order.patternOrderColors = next;
-			recordPatternOrderHistory('patternOrder.color', `Clear color for order ${index}`, before);
+			const before = { patternColors: { ...order.patternColors } };
+			const next = { ...patternColors };
+			delete next[patternOrder[index]];
+			order.patternColors = next;
+			recordPatternOrderHistory('patternOrder.color', `Clear color of pattern ${patternOrder[index]}`, before);
 			draw();
 			return;
 		}
 
 		if (action === 'color-picker') {
 			open(ColorPickerModal, {
-				initialColor: patternOrderColors[index] ?? '#808080'
+				initialColor: patternColors[patternOrder[index]] ?? '#808080'
 			})
 				.then((color: string | undefined) => {
 					if (color !== undefined) {
-						const before = { patternOrderColors: { ...order.patternOrderColors } };
-						order.patternOrderColors = { ...patternOrderColors, [index]: color };
-						recordPatternOrderHistory('patternOrder.color', `Set color for order ${index}`, before);
+						const before = { patternColors: { ...order.patternColors } };
+						order.patternColors = { ...patternColors, [patternOrder[index]]: color };
+						recordPatternOrderHistory('patternOrder.color', `Set color of pattern ${patternOrder[index]}`, before);
 						draw();
 					}
 				})
@@ -1248,7 +1221,7 @@
 			{ label: 'Color...', type: 'normal', action: 'color-picker' }
 		];
 		const hasCustomColor =
-			index !== null && patternOrderColors[index] !== undefined;
+			index !== null && patternColors[patternOrder[index]] !== undefined;
 		return hasCustomColor
 			? [...base, { label: 'Clear color', type: 'normal' as const, action: 'color-clear' }]
 			: base;

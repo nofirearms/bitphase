@@ -2,7 +2,7 @@ export interface PersistedProjectSignals {
 	songs: unknown;
 	patterns: unknown;
 	patternOrder: unknown;
-	patternOrderColors: unknown;
+	patternColors: unknown;
 	loopPointId: number;
 	settings: unknown;
 	tables: unknown;
@@ -13,7 +13,7 @@ export function readPersistedProjectSignals(project: PersistedProjectSignals): n
 	void project.songs;
 	void project.patterns;
 	void project.patternOrder;
-	void project.patternOrderColors;
+	void project.patternColors;
 	void project.settings;
 	void project.tables;
 	void project.instruments;

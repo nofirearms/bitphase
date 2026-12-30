@@ -126,7 +126,7 @@ describe('project history in PT3 mode', () => {
 				patternOrder: [0],
 				loopPointId: 0,
 				initialSpeed: 3,
-				patternOrderColors: {}
+				patternColors: {}
 			};
 			return song;
 		};

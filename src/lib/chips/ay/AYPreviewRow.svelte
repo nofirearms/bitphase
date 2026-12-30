@@ -5,6 +5,10 @@
 	import { parseClampedHex, sanitizeHexInput } from '../base/preview-row-utils';
 	import { tableTerm } from './pt3-names';
 	import { applyAyPreviewColumns } from './preview-columns';
+	import {
+		clampPianoEffectInput,
+		PIANO_EFFECT_INPUT_LENGTH
+	} from '../../services/piano-roll/piano-effect-input';
 	import PreviewSaveControls from '../base/PreviewSaveControls.svelte';
 	import { projectStore } from '../../stores/project.svelte';
 	import { instrumentIdLabel } from '../../utils/instrument-id';
@@ -41,6 +45,8 @@
 	let envelopePeriod = $state(0);
 	let noiseValue = $state('00');
 	let envelopeShape = $state('');
+	/** A channel command, typed as in the pattern editor. */
+	let effect = $state('');
 	let envelopeInputEl: HTMLDivElement | null = $state(null);
 	let envelopeHexInput = $state('0000');
 	let envelopeHexFocused = $state(false);
@@ -57,7 +63,12 @@
 	);
 
 	function previewColumns() {
-		return { envelope: envelopeHexValue, noise: noiseValue, shape: envelopeShape };
+		return {
+			envelope: envelopeHexValue,
+			noise: noiseValue,
+			shape: envelopeShape,
+			effect
+		};
 	}
 
 	function decoratePreviewPattern(pattern: Pattern) {
@@ -69,6 +80,7 @@
 		envelopeHexInput = columns.envelope ?? '0000';
 		noiseValue = columns.noise ?? '00';
 		envelopeShape = columns.shape ?? '';
+		effect = columns.effect ?? '';
 	}
 
 	function handleMidiNote(midiNote: number, velocity: number): boolean {
@@ -252,6 +264,18 @@
 				bind:value={playground.volume}
 				onblur={playground.clampVolume}
 				oninput={playground.handleVolumeInput} />
+		</label>
+		<label class="flex flex-col gap-0.5">
+			<span class="text-[var(--color-app-text-muted)]">Effect</span>
+			<input
+				type="text"
+				class="h-7 pointer-coarse:h-9 w-14 rounded border border-[var(--color-app-border)] bg-[var(--color-app-surface)] px-1.5 uppercase disabled:cursor-not-allowed disabled:opacity-50"
+				maxlength={PIANO_EFFECT_INPUT_LENGTH}
+				placeholder="...."
+				title="Channel command, as typed in the pattern: for example A037 is arpeggio"
+				disabled={playground.isDisabled}
+				value={effect}
+				oninput={(e) => (effect = clampPianoEffectInput(e.currentTarget.value))} />
 		</label>
 		<div class="flex flex-col gap-0.5">
 			<span class="text-[var(--color-app-text-muted)]">Note</span>

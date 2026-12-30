@@ -266,9 +266,9 @@ T 00 00 0F
 					patternOrder: [0, 1, 2, 0],
 					loopPointId: 2,
 					initialSpeed: 3,
-					patternOrderColors: {}
+					patternColors: {}
 				},
-				{ patternOrder: [0, 1, 3], loopPointId: 1, initialSpeed: 5, patternOrderColors: {} }
+				{ patternOrder: [0, 1, 3], loopPointId: 1, initialSpeed: 5, patternColors: {} }
 			]);
 			expect(project.songs[1].patterns.map((p) => p.id)).toEqual([0, 1, 3]);
 		});

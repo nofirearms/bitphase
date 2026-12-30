@@ -32,6 +32,7 @@ export type MixerWorkletIncomingMessage =
 			channels: Float32Array[];
 			spectrum?: Float32Array[];
 			instrumentIds?: (string | null)[];
+			pitches?: (number | null)[];
 	  }
 	| {
 			type: 'channel_levels';
@@ -57,7 +58,8 @@ type MixerInitCommand = { type: 'init'; wasmBuffer: ArrayBuffer };
 
 export type SpectrumCallback = (
 	blocks: Float32Array[],
-	instrumentIds: (string | null)[]
+	instrumentIds: (string | null)[],
+	pitches: (number | null)[]
 ) => void;
 
 export type MixerSlotCommand =
@@ -185,7 +187,11 @@ export class MixerWorkletBridge<TChipCommand extends MixerChipCommand = never> {
 			case 'channel_waveform':
 				this.waveformCallback?.(message.channels);
 				if (message.spectrum) {
-					this.spectrumCallback?.(message.spectrum, message.instrumentIds ?? []);
+					this.spectrumCallback?.(
+						message.spectrum,
+						message.instrumentIds ?? [],
+						message.pitches ?? []
+					);
 				}
 				break;
 			case 'channel_levels':

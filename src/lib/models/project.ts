@@ -27,7 +27,7 @@ class Project {
 		public loopPointId: number = 0,
 		public patternOrder: number[] = [0],
 		public tables: Table[] = [new Table(0, [], 0, 'Table 1')],
-		public patternOrderColors: Record<number, string> = {},
+		public patternColors: Record<number, string> = {},
 		public instruments: Instrument[] = [],
 		public initialSpeed: number = DEFAULT_INITIAL_SPEED,
 		public tempo: number = 0,

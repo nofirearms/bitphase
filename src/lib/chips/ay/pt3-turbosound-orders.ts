@@ -137,7 +137,7 @@ function collectSharedSpans(
 				rows: [],
 				color:
 					leader.row === 0 && isRowStart(leader)
-						? lanes[0].sequence.patternOrderColors[leader.orderIndex]
+						? lanes[0].sequence.patternColors[leader.pattern.id]
 						: undefined
 			});
 		}
@@ -222,11 +222,10 @@ export function joinTurboSoundOrders(
 
 	const ids = new Map<string, number>();
 	const patterns: Pattern[][] = lanes.map(() => []);
-	const patternOrderColors: Record<number, string> = {};
+	const patternColors: Record<number, string> = {};
 	const patternOrder: number[] = [];
-	for (const [orderIndex, span] of spans.entries()) {
+	for (const span of spans) {
 		if (span.rows.length > MAX_PATTERN_ROWS) return null;
-		if (span.color) patternOrderColors[orderIndex] = span.color;
 		const key = spanKey(span);
 		let id = ids.get(key);
 		if (id === undefined) {
@@ -236,10 +235,11 @@ export function joinTurboSoundOrders(
 			if (!sameGrid) replaceSpeedCommands(joined, span.rows);
 			joined.forEach((pattern, lane) => patterns[lane].push(pattern));
 		}
+		if (span.color) patternColors[id] ??= span.color;
 		patternOrder.push(id);
 	}
 	if (ids.size > MAX_SHARED_PATTERNS) return null;
 	patterns.forEach(syncSharedEffectColumnLayout);
 	const { initialSpeed } = lanes[0].sequence;
-	return { sequence: { patternOrder, loopPointId, initialSpeed, patternOrderColors }, patterns };
+	return { sequence: { patternOrder, loopPointId, initialSpeed, patternColors }, patterns };
 }

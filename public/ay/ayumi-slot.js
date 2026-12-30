@@ -419,6 +419,28 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 		});
 	}
 
+	/** What each hardware channel sounds like now: Hz, 0 for noise alone, null for silence. */
+	_collectHardwarePitches() {
+		const hardware = this._getEngineRegisterState?.() ?? this.registerState;
+		const clock = this.state.aymFrequency ?? DEFAULT_AYM_FREQUENCY;
+		return [0, 1, 2].map((index) => {
+			const channel = hardware.channels[index];
+			if (!channel || !this._isHardwareChannelAudible(index)) return null;
+			const { mixer } = channel;
+			const usesEnvelope = mixer.envelope || (channel.volume & 0x10) !== 0;
+			if (!usesEnvelope && (channel.volume & 0x0f) === 0) return null;
+			const tonePeriod = channel.tone & 0xfff;
+			if (mixer.tone && tonePeriod > 0) return clock / (16 * tonePeriod);
+			// Shapes 8, 10, 12 and 14 repeat, so the envelope itself is heard as a note.
+			const shape = hardware.envelopeShape & 0x0f;
+			if (usesEnvelope && shape >= 8 && shape % 2 === 0 && hardware.envelopePeriod > 0) {
+				const steps = shape === 10 || shape === 14 ? 512 : 256;
+				return clock / (steps * hardware.envelopePeriod);
+			}
+			return mixer.noise ? 0 : null;
+		});
+	}
+
 	_collectChannelLevels() {
 		const channelCount = this.registerState.channelCount;
 		const levels = new Array(channelCount).fill(0);
@@ -467,7 +489,8 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 				type: 'channel_waveform',
 				channels,
 				spectrum,
-				instrumentIds: this._collectHardwareInstrumentIds()
+				instrumentIds: this._collectHardwareInstrumentIds(),
+				pitches: this._collectHardwarePitches()
 			});
 			this._post({ type: 'channel_levels', levels: this._collectChannelLevels() });
 			const playbackHz = this._collectChannelPlaybackHz();

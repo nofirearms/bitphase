@@ -1,4 +1,5 @@
 import { spectrumStore } from '../../stores/spectrum';
+import { noteHistory } from '../../stores/note-history';
 import type { ChipProcessor } from '../../chips/base/processor';
 import type { Instrument } from '../../models/song';
 import type { Chip } from '../../chips/types';
@@ -268,9 +269,11 @@ export class AudioService {
 					? idx
 					: -1;
 			};
-			processor.setSpectrumCallback?.((blocks, instrumentIds) => {
+			processor.setSpectrumCallback?.((blocks, instrumentIds, pitches) => {
 				const idx = monitoredChipIndex();
-				if (idx >= 0) spectrumStore.push(idx, blocks, instrumentIds);
+				if (idx < 0) return;
+				spectrumStore.push(idx, blocks, instrumentIds);
+				noteHistory.push(idx, pitches, instrumentIds);
 			});
 			processor.setWaveformCallback((channels) => {
 				const idx = monitoredChipIndex();

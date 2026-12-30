@@ -44,6 +44,7 @@
 		hexNumerals: settingsStore.hexNumerals,
 		showOscilloscopes: settingsStore.showOscilloscopes,
 		showSpectrum: settingsStore.showSpectrum,
+		showNoteRoll: settingsStore.showNoteRoll,
 		showChannelVolumeBars: settingsStore.showChannelVolumeBars,
 		showInstrumentPreview: settingsStore.showInstrumentPreview,
 		previewFullRow: settingsStore.previewFullRow,
