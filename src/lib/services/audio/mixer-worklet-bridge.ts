@@ -20,6 +20,7 @@ export type MixerWorkletIncomingMessage =
 			currentRow: number;
 			currentPatternOrderIndex?: number;
 	  }
+	| { type: 'queue_taken'; chipIndex?: number }
 	| {
 			type: 'request_pattern';
 			chipIndex?: number;
@@ -41,6 +42,7 @@ export type MixerWorkletIncomingMessage =
 const INCOMING_MESSAGE_TYPES: ReadonlySet<string> = new Set<MixerWorkletIncomingMessage['type']>([
 	'position_update',
 	'request_pattern',
+	'queue_taken',
 	'channel_waveform',
 	'channel_levels',
 	'channel_debug',
@@ -64,6 +66,10 @@ export type MixerSlotCommand =
 			loopOrders?: { startIndex: number; endIndex: number };
 	  }
 	| { type: 'set_loop_orders'; loopOrders: { startIndex: number; endIndex: number } | null }
+	| {
+			type: 'set_queue';
+			queue: { orderIndex: number; pattern: Pattern; patternOnly: boolean } | null;
+	  }
 	| { type: 'stop' }
 	| { type: 'update_order'; order: number[]; loopPointId: number; independent?: boolean }
 	| { type: 'init_pattern'; pattern: Pattern; patternOrderIndex: number }
@@ -104,6 +110,7 @@ export class MixerWorkletBridge<TChipCommand extends MixerChipCommand = never> {
 	private _chipIndex = 0;
 	private onPositionUpdate?: (currentRow: number, currentPatternOrderIndex?: number) => void;
 	private onPatternRequest?: (patternOrderIndex: number) => void;
+	private queueTakenCallback?: () => void;
 	private waveformCallback?: (channels: Float32Array[]) => void;
 	private channelLevelsCallback?: (levels: number[]) => void;
 	private channelDebugCallback?: (state: ChipPlaybackDebugState) => void;
@@ -122,6 +129,10 @@ export class MixerWorkletBridge<TChipCommand extends MixerChipCommand = never> {
 	): void {
 		this.onPositionUpdate = onPositionUpdate;
 		this.onPatternRequest = onPatternRequest;
+	}
+
+	setQueueTakenCallback(callback: () => void): void {
+		this.queueTakenCallback = callback;
 	}
 
 	setWaveformCallback(callback: (channels: Float32Array[]) => void): void {
@@ -152,6 +163,9 @@ export class MixerWorkletBridge<TChipCommand extends MixerChipCommand = never> {
 		switch (message.type) {
 			case 'position_update':
 				this.onPositionUpdate?.(message.currentRow, message.currentPatternOrderIndex);
+				break;
+			case 'queue_taken':
+				this.queueTakenCallback?.();
 				break;
 			case 'request_pattern':
 				this.onPatternRequest?.(message.patternOrderIndex);

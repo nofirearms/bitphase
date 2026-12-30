@@ -62,6 +62,11 @@ export class WorkletSlotBase {
 		this.timelinePattern.nextPatternRequested = false;
 	}
 
+	handleSetQueue({ queue }) {
+		this.timelinePattern.queued = queue;
+		this._slotState().timeline.setQueue(queue ? queue.orderIndex : null);
+	}
+
 	handleSetPatternData(data) {
 		this.timelinePattern.handleSetPatternData(data, {
 			paused: this.paused,

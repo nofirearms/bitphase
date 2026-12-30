@@ -398,6 +398,11 @@ export class AudioService {
 		this._playPatternId = patternId;
 	}
 
+	/** For when a queued pattern takes over a looping single pattern. */
+	setPlayPatternId(patternId: number): void {
+		this._playPatternId = patternId;
+	}
+
 	getPlayPatternId(): number | null {
 		return this._playPatternId;
 	}

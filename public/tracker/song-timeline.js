@@ -11,6 +11,10 @@ class SongTimeline {
 		this.loopRows = null;
 		/** @type {{ startIndex: number, endIndex: number, speed: number } | null} */
 		this.loopOrders = null;
+		/** @type {{ orderIndex: number } | null} */
+		this.queue = null;
+		/** True right after an advance that went to the queued position. */
+		this.queueJumped = false;
 		this.currentPatternOrderIndex = 0;
 		this.loopPointId = 0;
 		this.intFrequency = DEFAULT_SONG_HZ;
@@ -45,6 +49,8 @@ class SongTimeline {
 		this.loopRegion = null;
 		this.loopRows = null;
 		this.loopOrders = null;
+		this.queue = null;
+		this.queueJumped = false;
 		this._setupTempo();
 	}
 
@@ -69,6 +75,22 @@ class SongTimeline {
 			: null;
 	}
 
+	/** Goes to this position when the playing pattern (or row loop) ends. */
+	setQueue(orderIndex) {
+		this.queue = orderIndex === null ? null : { orderIndex };
+	}
+
+	_takeQueue() {
+		this.currentPatternOrderIndex = this.queue.orderIndex;
+		this.currentRow = 0;
+		this.currentTick = 0;
+		this.queue = null;
+		this.queueJumped = true;
+		this.loopRows = null;
+		this.loopRegion = null;
+		this._patternJump = null;
+	}
+
 	_restartLoopRows(leaderPatternLength) {
 		const loop = this.loopRows;
 		if (!loop || loop.orderIndex !== this.currentPatternOrderIndex) return false;
@@ -83,6 +105,10 @@ class SongTimeline {
 		const region = this.loopRegion;
 		if (!region || ++region.elapsed < region.ticks) return false;
 		region.elapsed = 0;
+		if (this.queue) {
+			this._takeQueue();
+			return true;
+		}
 		this._patternJump = null;
 		this.currentTick = 0;
 		this.currentRow = region.row;
@@ -213,6 +239,7 @@ class SongTimeline {
 	}
 
 	advancePosition(leaderPatternLength) {
+		this.queueJumped = false;
 		if (this.songEnded) return false;
 		if (this._restartLoopRegion()) return true;
 		const len = leaderPatternLength > 0 ? leaderPatternLength : 1;
@@ -232,6 +259,13 @@ class SongTimeline {
 			return false;
 		}
 		this.currentTick = 0;
+		const atRowLoopEnd =
+			this.loopRows?.orderIndex === this.currentPatternOrderIndex &&
+			this.currentRow >= this.loopRows.endRow;
+		if (this.queue && (atRowLoopEnd || this.isLastRowOfPattern(len))) {
+			this._takeQueue();
+			return true;
+		}
 		if (this._restartLoopRows(len)) return false;
 		if (this.isLastRowOfPattern(len)) {
 			this.currentRow = this.pendingJumpRow() ?? 0;

@@ -67,6 +67,12 @@ export class PlaybackFollower implements PlaybackFollow {
 		}
 	}
 
+	/** Shows another position that playback went to on its own, without a restart. */
+	moveTo(orderIndex: number): void {
+		this.followedOrderIndex = orderIndex;
+		this.host.orderIndex = orderIndex;
+	}
+
 	armAt(orderIndex: number, row: number): void {
 		this.followedOrderIndex = orderIndex;
 		this.discardPending(orderIndex);

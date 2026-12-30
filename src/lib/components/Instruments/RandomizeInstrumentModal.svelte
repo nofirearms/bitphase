@@ -15,6 +15,14 @@
 	import { projectStore } from '../../stores/project.svelte';
 	import Button from '../Button/Button.svelte';
 	import { ModalPanel } from '../ModalPanel';
+	import InstrumentColorField from './InstrumentColorField.svelte';
+	import {
+		instrumentIdLabel,
+		instrumentIdToNumber,
+		isInstrumentIdInRange,
+		isValidInstrumentId,
+		normalizeInstrumentId
+	} from '../../utils/instrument-id';
 
 	let {
 		resolve,
@@ -22,18 +30,24 @@
 		instrument,
 		fields,
 		audioService,
-		defaultName,
-		canCreate
+		freeId,
+		usedIds,
+		maxInstruments,
+		pt3Mode,
+		defaultNameFor
 	}: {
-		resolve?: (value?: { instrument: Instrument; name: string }) => void;
+		resolve?: (value?: { instrument: Instrument; id: string; name: string }) => void;
 		onCloseRef?: { current: (() => void) | null };
 		instrument: Instrument;
 		fields: readonly InstrumentMacroField[];
 		audioService: AudioService;
+		/** The suggested number, empty when all of them are taken. */
+		freeId: string;
+		usedIds: string[];
+		maxInstruments: number;
+		pt3Mode: boolean;
 		/** The name of the new instrument while the field is empty. */
-		defaultName: string;
-		/** False when there is no free instrument number. */
-		canCreate: boolean;
+		defaultNameFor: (id: string) => string;
 	} = $props();
 
 	const storageKey = untrack(() => `bitphase-randomize-${instrument.chipType ?? 'ay'}`);
@@ -54,10 +68,30 @@
 	let settings = $state<RandomizeSettings>(loadSettings());
 	let candidate = $state.raw<Instrument | null>(null);
 	let name = $state('');
+	let color = $state<string | undefined>(undefined);
+	let number = $state(untrack(() => (freeId ? instrumentIdLabel(freeId, pt3Mode) : '')));
+
+	const id = $derived(normalizeInstrumentId(number));
+	const numberError = $derived.by(() => {
+		if (usedIds.length >= maxInstruments) return 'No free instrument numbers';
+		if (
+			!isValidInstrumentId(id) ||
+			!isInstrumentIdInRange(id) ||
+			instrumentIdToNumber(id) > maxInstruments
+		) {
+			return pt3Mode ? 'Enter a number from 1 to V' : 'Enter a number from 01 to ZZ';
+		}
+		return usedIds.includes(id) ? `Number ${number.toUpperCase()} is already used` : null;
+	});
+	const defaultName = $derived(numberError ? '' : defaultNameFor(id));
 
 	function create(): void {
-		if (!candidate || !canCreate) return;
-		resolve?.({ instrument: candidate, name: name.trim() || defaultName });
+		if (!candidate || numberError) return;
+		resolve?.({
+			instrument: { ...candidate, color },
+			id,
+			name: name.trim() || defaultName
+		});
 	}
 
 	function generate(): void {
@@ -143,6 +177,20 @@
 				{/if}
 			{/each}
 		</div>
+		<div class="flex items-center gap-4">
+			<label class="flex items-center gap-1">
+				Number
+				<input
+					type="text"
+					maxlength={pt3Mode ? 1 : 2}
+					class="{inputClass} uppercase"
+					bind:value={number} />
+			</label>
+			<InstrumentColorField {color} onColorChange={(next) => (color = next)} />
+		</div>
+		{#if numberError}
+			<p role="alert" class="text-red-400">{numberError}</p>
+		{/if}
 		<label class="flex items-center gap-2">
 			Name
 			<input
@@ -162,8 +210,7 @@
 		<Button variant="secondary" disabled={!candidate} onclick={play}>Play again</Button>
 		<Button
 			variant="primary"
-			disabled={!candidate || !canCreate}
-			title={canCreate ? '' : 'No free instrument numbers'}
+			disabled={!candidate || !!numberError}
 			onclick={create}>
 			Create instrument
 		</Button>

@@ -29,8 +29,9 @@ export interface PatternCell {
 	isDragging?: boolean;
 	orderIndexColor?: string;
 	isLoopMarker?: boolean;
-	/** Part of the loop over several positions. */
-	isInLoop?: boolean;
+	/** Waits to be played next, so its marker blinks. */
+	isQueued?: boolean;
+	isQueueMarkerShown?: boolean;
 	/** Picked with Shift. */
 	isRangeSelected?: boolean;
 	isMissingPattern?: boolean;
@@ -49,6 +50,8 @@ interface CellRect {
 const DIMMED_TEXT_ALPHA = 0.5;
 /** Keeps the marker of the current position beside its cell. */
 const MAX_MARKER_FONT_SIZE = 14;
+/** The same orange as the row loop in the pattern editor. */
+const LOOP_FRAME_COLOR = '#f59e0b';
 const CONTRAST_DARK = '#1a1a1a';
 const CONTRAST_LIGHT = '#f5f5f5';
 
@@ -108,7 +111,6 @@ export class PatternOrderRenderer extends BaseCanvasRenderer {
 		this.drawCellBackground(cell, rect);
 		this.drawCellRangeSelection(cell, rect);
 		this.drawCellLoopMarkerAccent(cell, rect);
-		this.drawCellLoopRange(cell, rect);
 		this.drawCellText(cell, rect, isEmpty);
 		this.drawCellEditingIndicator(cell, rect);
 		this.drawCellSelectionIndicator(cell);
@@ -216,13 +218,17 @@ export class PatternOrderRenderer extends BaseCanvasRenderer {
 	}
 
 	private drawCellSelectionIndicator(cell: PatternCell): void {
-		if (!cell.isSelected || this.padding === 0) return;
+		const isMarked = cell.isQueued ? cell.isQueueMarkerShown : cell.isSelected;
+		if (!isMarked || (this.padding === 0 && !cell.isQueued)) return;
 
 		this.save();
 		this.setFont(`${Math.min(this.fontSize, MAX_MARKER_FONT_SIZE)}px ${this.fonts.mono}`);
 		this.setTextAlign('left');
 		this.setTextBaseline('middle');
-		this.fillText('►', 2, cell.center, this.orderColors.orderText);
+		// Without a margin the queue marker goes inside the cell.
+		const x = this.padding === 0 ? this.cellRect(cell).x + 1 : 2;
+		const y = this.horizontal ? this.cellHeight / 2 : cell.center;
+		this.fillText('►', x, y, this.orderColors.orderText);
 		this.restore();
 		this.setTextAlign('center');
 		this.setTextBaseline('middle');
@@ -249,17 +255,22 @@ export class PatternOrderRenderer extends BaseCanvasRenderer {
 		this.restore();
 	}
 
-	/** A bar on the side opposite to the song loop marker. */
-	private drawCellLoopRange(cell: PatternCell, { x, y, width, height }: CellRect): void {
-		if (!cell.isInLoop) return;
-
-		const color = cell.orderIndexColor
-			? getContrastingTextColor(cell.orderIndexColor)
-			: this.orderColors.orderText;
-		this.save();
-		if (this.horizontal) this.fillRect(x, y + height - 3, width, 3, color);
-		else this.fillRect(x + width - 4, y, 3, height, color);
-		this.restore();
+	/** One frame around all looped positions. */
+	drawLoopFrame(firstCenter: number, lastCenter: number): void {
+		const half = (this.horizontal ? this.cellWidth : this.cellHeight) / 2;
+		const start = firstCenter - half;
+		const length = lastCenter + half - start;
+		if (this.horizontal) {
+			this.strokeRectPixelPerfect(start, 0, length, this.cellHeight, LOOP_FRAME_COLOR);
+		} else {
+			this.strokeRectPixelPerfect(
+				this.padding,
+				start,
+				this.cellWidth,
+				length,
+				LOOP_FRAME_COLOR
+			);
+		}
 	}
 
 	/** Marks the gap that a dragged position would drop into. */

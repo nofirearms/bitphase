@@ -68,6 +68,9 @@ export interface ChipProcessor
 	): void;
 	/** Changes or removes the looped order positions during playback. */
 	setLoopOrders(loopOrders: OrderRange | null): void;
+	/** The position to play when the current pattern ends, or null to cancel it. */
+	setQueue(queue: { orderIndex: number; pattern: Pattern; patternOnly: boolean } | null): void;
+	setQueueTakenCallback(callback: () => void): void;
 	stop(): void;
 	updateOrder(order: number[], loopPointId: number, independent?: boolean): void;
 	sendInitPattern(pattern: Pattern, patternOrderIndex: number): void;

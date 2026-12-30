@@ -7,6 +7,8 @@ export class TimelinePatternCoordinator {
 		this.resizeForPatternChannelCount = resizeForPatternChannelCount;
 		this.pendingNextPattern = null;
 		this.nextPatternRequested = false;
+		/** The pattern of the queued position, held until the timeline gets there. */
+		this.queued = null;
 		this.prefetchLeadRows = 8;
 		this.pendingRowAfterPatternChange = null;
 		this.lastPositionUpdateTime = 0;
@@ -86,6 +88,10 @@ export class TimelinePatternCoordinator {
 		if (!needsPatternChange) return;
 		const state = this.getState();
 		this.nextPatternRequested = false;
+		if (state.timeline.queueJumped && this.queued) {
+			this._playQueued(state);
+			return;
+		}
 		if (
 			this.pendingNextPattern &&
 			this.pendingNextPattern.orderIndex === state.timeline.currentPatternOrderIndex
@@ -116,6 +122,20 @@ export class TimelinePatternCoordinator {
 				});
 			}
 		}
+	}
+
+	_playQueued(state) {
+		const { pattern, patternOnly } = this.queued;
+		this.queued = null;
+		this.pendingNextPattern = null;
+		if (pattern.channels) {
+			this.resizeForPatternChannelCount(pattern.channels.length);
+		}
+		// A looping single pattern is its own order, so the queued one replaces it.
+		if (patternOnly) state.setPatternOrder([pattern.id], 0);
+		state.setPattern(pattern, state.timeline.currentPatternOrderIndex);
+		this.post({ type: 'queue_taken' });
+		this.postPositionUpdate();
 	}
 
 	maybeRequestPrefetchForSharedTimeline(currentPattern, timeline) {
@@ -182,6 +202,7 @@ export class TimelinePatternCoordinator {
 	}
 
 	resetPendingForPlaybackStart() {
+		this.queued = null;
 		this.pendingNextPattern = null;
 		this.nextPatternRequested = false;
 	}
@@ -193,6 +214,7 @@ export class TimelinePatternCoordinator {
 	}
 
 	resetForStop() {
+		this.queued = null;
 		this.pendingNextPattern = null;
 		this.nextPatternRequested = false;
 		this.pendingRowAfterPatternChange = null;

@@ -129,6 +129,14 @@ export abstract class MixerWorkletChipProcessor<TChipCommand extends MixerChipCo
 		this.bridge.setCallbacks(onPositionUpdate, onPatternRequest);
 	}
 
+	setQueue(queue: { orderIndex: number; pattern: Pattern; patternOnly: boolean } | null): void {
+		this.bridge.sendCommand({ type: 'set_queue', queue });
+	}
+
+	setQueueTakenCallback(callback: () => void): void {
+		this.bridge.setQueueTakenCallback(callback);
+	}
+
 	setWaveformCallback(callback: (channels: Float32Array[]) => void): void {
 		this.bridge.setWaveformCallback(callback);
 	}

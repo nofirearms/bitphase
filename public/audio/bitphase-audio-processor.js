@@ -91,7 +91,8 @@ class BitphaseAudioProcessor extends AudioWorkletProcessor {
 		Object.assign(this.sharedTimeline, state.timeline, {
 			independent: false,
 			loopRegion: null,
-			loopOrders: null
+			loopOrders: null,
+			queue: null
 		});
 		state.timeline = this.sharedTimeline;
 	}

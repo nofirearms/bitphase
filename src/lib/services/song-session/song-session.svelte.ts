@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import { loopRegionStore, type LaneOrderRange } from '../../stores/loop-region.svelte';
+import { playQueueStore } from '../../stores/play-queue.svelte';
 import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 import { undoRedoStore } from '../../stores/undo-redo.svelte';
 import { patternEditingChip } from '../../chips/ay/pt3-pattern-editing';
@@ -97,6 +98,13 @@ export class SongSession {
 
 		$effect(() => this.sendLoopChanges());
 
+		$effect(() => this.sendQueue());
+
+		$effect(() => {
+			// A queue that playback never reached is dropped with it.
+			if (!playbackStore.isPlaying) untrack(() => playQueueStore.clear());
+		});
+
 		$effect(() => {
 			if (!playbackStore.isPlaying) untrack(() => playbackFollowStore.clearPlayheads());
 		});
@@ -142,7 +150,8 @@ export class SongSession {
 		});
 
 		$effect(() => {
-			this.chipProcessors.forEach((processor, index) =>
+			this.chipProcessors.forEach((processor, index) => {
+				processor.setQueueTakenCallback(() => this.queueTaken(index));
 				processor.setCallbacks(
 					(row, orderIndex) => {
 						if (this.laneOf(index) === index) {
@@ -150,8 +159,8 @@ export class SongSession {
 						}
 					},
 					(orderIndex) => this.sendRequestedPattern(processor, index, orderIndex)
-				)
-			);
+				);
+			});
 		});
 
 		$effect(() => this.followPositions());
@@ -332,6 +341,47 @@ export class SongSession {
 				);
 			});
 		});
+	}
+
+	/** Also sends the queued pattern again after it was edited. */
+	private sendQueue(): void {
+		const queued = playQueueStore.queued;
+		const patternsBySong = projectStore.patterns;
+		untrack(() => {
+			if (!this.audio.playing) return;
+			const patternOnly = this.audio.getPlayPatternId() !== null;
+			this.chipProcessors.forEach((processor, index) => {
+				const isForLane = queued?.songIndex === this.playheadLane(index);
+				const patternId =
+					queued && isForLane
+						? projectStore.orderForSong(index).patternOrder[queued.orderIndex]
+						: undefined;
+				const pattern = patternsBySong[index]?.find(({ id }) => id === patternId);
+				processor.setQueue(
+					queued && pattern
+						? {
+								orderIndex: patternOnly ? 0 : queued.orderIndex,
+								pattern,
+								patternOnly
+							}
+						: null
+				);
+			});
+		});
+	}
+
+	/** Playback reached the queued position. Every chip reports it, the first one counts. */
+	private queueTaken(songIndex: number): void {
+		const queued = playQueueStore.queued;
+		if (!queued || queued.songIndex !== this.playheadLane(songIndex)) return;
+		playQueueStore.clear();
+		if (this.audio.getPlayPatternId() === null) return;
+		const patternId = projectStore.orderForSong(songIndex).patternOrder[queued.orderIndex];
+		if (patternId === undefined) return;
+		this.audio.setPlayPatternId(patternId);
+		if (playbackFollowStore.follow) {
+			this.follower(this.laneOf(songIndex)).moveTo(queued.orderIndex);
+		}
 	}
 
 	private playheadLane(songIndex: number): number | undefined {
@@ -568,6 +618,7 @@ export class SongSession {
 		const laneSpeed = (index: number) => projectStore.orderForSong(index).initialSpeed;
 		let patternOnly = false;
 		this.playingOrders = null;
+		playQueueStore.clear();
 
 		return createPatternSessionTransport({
 			audioReady: () => !!processors[songIndex]?.isAudioNodeAvailable(),

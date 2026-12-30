@@ -7,6 +7,7 @@
 	import { PatternOrderRenderer } from '../../ui-rendering/pattern-order-renderer';
 	import { playbackStore } from '../../stores/playback.svelte';
 	import { loopRegionStore } from '../../stores/loop-region.svelte';
+	import { playQueueStore } from '../../stores/play-queue.svelte';
 	import { themeService } from '../../services/theme/theme-service';
 	import { settingsStore } from '../../stores/settings.svelte';
 	import IconCarbonUnlink from '~icons/carbon/unlink';
@@ -171,6 +172,8 @@
 		isActive;
 		loopRegionStore.orders;
 		loopRegionStore.selection;
+		playQueueStore.queued;
+		queueMarkerShown;
 
 		if (needsSetup || !ctx) {
 			ctx = canvas.getContext('2d')!;
@@ -212,6 +215,15 @@
 		if (isActive) return;
 		editingPatternIndex = null;
 		editingPatternValue = '';
+	});
+
+	let queueMarkerShown = $state(true);
+
+	$effect(() => {
+		if (!playQueueStore.queued) return;
+		queueMarkerShown = true;
+		const timer = setInterval(() => (queueMarkerShown = !queueMarkerShown), 350);
+		return () => clearInterval(timer);
 	});
 
 	/** Wide fonts get smaller, so that two digits fit in a cell. */
@@ -497,12 +509,22 @@
 				isDragging: isDraggingThis,
 				orderIndexColor: patternOrderColors[i],
 				isLoopMarker: i === loopPointId,
-				isInLoop: !!looped && i >= looped.startIndex && i <= looped.endIndex,
+				isQueued:
+					playQueueStore.queued?.orderIndex === i &&
+					playQueueStore.queued.songIndex === loopLane,
+				isQueueMarkerShown: queueMarkerShown,
 				isRangeSelected: !!selected && i >= selected.startIndex && i <= selected.endIndex,
 				isMissingPattern: hasSongs && pattern === undefined,
 				isDimmed: isLane && !isActive,
 				isFocused: isActive
 			});
+		}
+
+		if (looped) {
+			renderer.drawLoopFrame(
+				trackStart + looped.startIndex * cellLength,
+				trackStart + looped.endIndex * cellLength
+			);
 		}
 
 		if (isDragging && dropTargetIndex !== null && draggedIndex !== dropTargetIndex) {
@@ -549,6 +571,12 @@
 				extendSelection(clickedIndex);
 				return;
 			}
+			// Ctrl (Cmd on a Mac) queues a position while the song plays.
+			if (playbackStore.isPlaying && (event.ctrlKey || event.metaKey)) {
+				finishPatternEdit();
+				playQueueStore.toggle(clickedIndex, loopLane);
+				return;
+			}
 			loopRegionStore.clearSelection();
 			if (playbackStore.isPlaying && clickedIndex === currentPatternOrderIndex) {
 				return;
@@ -582,7 +610,9 @@
 		loopRegionStore.select(anchor, head, loopLane);
 	}
 
-	function handleMouseDown(event: PointerPosition & { shiftKey?: boolean }): void {
+	function handleMouseDown(
+		event: PointerPosition & { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }
+	): void {
 		if (isDragging) return;
 
 		onActivate?.();
@@ -590,7 +620,8 @@
 
 		const { along, across } = locate(event);
 
-		if (across < padding || across > laneWidth || event.shiftKey) return;
+		const queues = playbackStore.isPlaying && (event.ctrlKey || event.metaKey);
+		if (across < padding || across > laneWidth || event.shiftKey || queues) return;
 
 		const clickedIndex = indexAt(along);
 

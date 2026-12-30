@@ -509,26 +509,24 @@
 	async function openRandomize(): Promise<void> {
 		const instrument = chipInstruments[selectedInstrumentIndex];
 		if (!chip || !instrument) return;
-		const freeId = getNextAvailableInstrumentId(allInstruments.map((inst) => inst.id));
-		const canCreate = !!freeId && allInstruments.length < maxInstruments;
-		const result: { instrument: Instrument; name: string } | undefined = await open(
-			RandomizeInstrumentModal,
-			{
+		const usedIds = allInstruments.map((inst) => inst.id);
+		const result: { instrument: Instrument; id: string; name: string } | undefined =
+			await open(RandomizeInstrumentModal, {
 				instrument,
 				fields: chip.instrument.mixerMacroFields,
 				audioService: services.audioService,
-				defaultName: canCreate
-					? defaultInstrumentName(freeId, projectStore.pt3Mode)
-					: '',
-				canCreate
-			}
-		);
-		if (!result || !canCreate) return;
+				freeId: getNextAvailableInstrumentId(usedIds),
+				usedIds,
+				maxInstruments,
+				pt3Mode: projectStore.pt3Mode,
+				defaultNameFor: (id: string) => defaultInstrumentName(id, projectStore.pt3Mode)
+			});
+		if (!result) return;
 
 		await addCopy(
-			cloneInstrument(result.instrument, { id: freeId, name: result.name }),
+			cloneInstrument(result.instrument, { id: result.id, name: result.name }),
 			'instrument.add',
-			`Add random instrument ${freeId}`
+			`Add random instrument ${result.id}`
 		);
 	}
 
