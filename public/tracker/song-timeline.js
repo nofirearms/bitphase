@@ -81,6 +81,7 @@ class SongTimeline {
 	}
 
 	_takeQueue() {
+		if (!this.queue) return;
 		this.currentPatternOrderIndex = this.queue.orderIndex;
 		this.currentRow = 0;
 		this.currentTick = 0;
