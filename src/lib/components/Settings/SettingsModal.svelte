@@ -43,6 +43,7 @@
 		decimalRowNumbers: settingsStore.decimalRowNumbers,
 		hexNumerals: settingsStore.hexNumerals,
 		showOscilloscopes: settingsStore.showOscilloscopes,
+		showSpectrum: settingsStore.showSpectrum,
 		showChannelVolumeBars: settingsStore.showChannelVolumeBars,
 		showInstrumentPreview: settingsStore.showInstrumentPreview,
 		previewFullRow: settingsStore.previewFullRow,

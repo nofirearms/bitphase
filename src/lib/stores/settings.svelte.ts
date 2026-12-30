@@ -47,6 +47,7 @@ class SettingsStore {
 	decimalRowNumbers = $state(false);
 	hexNumerals = $state(false);
 	showOscilloscopes = $state(true);
+	showSpectrum = $state(true);
 	showChannelVolumeBars = $state(true);
 	showInstrumentPreview = $state(true);
 	previewFullRow = $state(true);

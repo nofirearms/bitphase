@@ -61,6 +61,8 @@ export class SongSession {
 	private laneFollower = new LaneFollower();
 	/** The order loop that the current playback follows. */
 	private playingOrders: LaneOrderRange | null = null;
+	/** True while some loop is being played, so a jump to another pattern loops too. */
+	private loopPlayback = false;
 
 	constructor(private readonly audio: AudioService) {}
 
@@ -284,6 +286,7 @@ export class SongSession {
 
 	playPattern(songIndex = this.activeSongIndex): void {
 		transportPlayPattern(this.transport(songIndex));
+		this.loopPlayback = true;
 	}
 
 	/** Stops, or plays the activated loop, or else the current pattern. */
@@ -304,6 +307,7 @@ export class SongSession {
 			: null;
 		if (loop) transportPlaySelection(this.transport(songIndex), loop.startRow, loop.endRow);
 		else this.playPattern(songIndex);
+		this.loopPlayback = true;
 	}
 
 	private orderLoop(songIndex: number) {
@@ -321,6 +325,7 @@ export class SongSession {
 		}
 		transportPlayOrderLoop(this.transport(songIndex), orderIndex, orders);
 		this.playingOrders = loopRegionStore.orders;
+		this.loopPlayback = true;
 	}
 
 	/** Setting or removing the order loop takes effect without restarting playback. */
@@ -330,6 +335,7 @@ export class SongSession {
 			if (!this.audio.playing || this.audio.getPlayPatternId() !== null) return;
 			if (loop === this.playingOrders) return;
 			this.playingOrders = loop;
+			this.loopPlayback = loop !== null;
 			this.chipProcessors.forEach((processor, index) => {
 				const lane = this.playheadLane(index);
 				if (loop && loop.songIndex !== lane) return;
@@ -461,6 +467,8 @@ export class SongSession {
 				const position = session.orderIndex(lane);
 				if (orders && position >= orders.startIndex && position <= orders.endIndex) {
 					session.playOrderLoop(lane, position);
+				} else if (session.loopPlayback) {
+					session.togglePatternPlayback(lane);
 				} else {
 					session.togglePlayback(lane);
 				}
@@ -618,6 +626,7 @@ export class SongSession {
 		const laneSpeed = (index: number) => projectStore.orderForSong(index).initialSpeed;
 		let patternOnly = false;
 		this.playingOrders = null;
+		this.loopPlayback = false;
 		playQueueStore.clear();
 
 		return createPatternSessionTransport({

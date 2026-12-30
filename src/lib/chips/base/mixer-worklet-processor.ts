@@ -1,3 +1,4 @@
+import type { SpectrumCallback } from '../../services/audio/mixer-worklet-bridge';
 import type { OrderRange } from '../../stores/loop-region.svelte';
 import type { Chip } from '../types';
 import type { Pattern, Instrument } from '../../models/song';
@@ -135,6 +136,10 @@ export abstract class MixerWorkletChipProcessor<TChipCommand extends MixerChipCo
 
 	setQueueTakenCallback(callback: () => void): void {
 		this.bridge.setQueueTakenCallback(callback);
+	}
+
+	setSpectrumCallback(callback: SpectrumCallback): void {
+		this.bridge.setSpectrumCallback(callback);
 	}
 
 	setWaveformCallback(callback: (channels: Float32Array[]) => void): void {

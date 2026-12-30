@@ -12,6 +12,7 @@ export interface Settings {
 	decimalRowNumbers: boolean;
 	hexNumerals: boolean;
 	showOscilloscopes: boolean;
+	showSpectrum: boolean;
 	showChannelVolumeBars: boolean;
 	showInstrumentPreview: boolean;
 	previewFullRow: boolean;

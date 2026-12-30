@@ -1,3 +1,4 @@
+import { spectrumStore } from '../../stores/spectrum';
 import type { ChipProcessor } from '../../chips/base/processor';
 import type { Instrument } from '../../models/song';
 import type { Chip } from '../../chips/types';
@@ -267,6 +268,10 @@ export class AudioService {
 					? idx
 					: -1;
 			};
+			processor.setSpectrumCallback?.((blocks, instrumentIds) => {
+				const idx = monitoredChipIndex();
+				if (idx >= 0) spectrumStore.push(idx, blocks, instrumentIds);
+			});
 			processor.setWaveformCallback((channels) => {
 				const idx = monitoredChipIndex();
 				if (idx >= 0) this.ui.setWaveformChannels(idx, channels);
@@ -401,6 +406,10 @@ export class AudioService {
 	/** For when a queued pattern takes over a looping single pattern. */
 	setPlayPatternId(patternId: number): void {
 		this._playPatternId = patternId;
+	}
+
+	get sampleRate(): number {
+		return this._audioContext?.sampleRate ?? 44100;
 	}
 
 	getPlayPatternId(): number | null {

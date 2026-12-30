@@ -30,6 +30,8 @@ export type MixerWorkletIncomingMessage =
 			type: 'channel_waveform';
 			chipIndex?: number;
 			channels: Float32Array[];
+			spectrum?: Float32Array[];
+			instrumentIds?: (string | null)[];
 	  }
 	| {
 			type: 'channel_levels';
@@ -52,6 +54,11 @@ const INCOMING_MESSAGE_TYPES: ReadonlySet<string> = new Set<MixerWorkletIncoming
 export type MixerChipCommand = { readonly type: string };
 
 type MixerInitCommand = { type: 'init'; wasmBuffer: ArrayBuffer };
+
+export type SpectrumCallback = (
+	blocks: Float32Array[],
+	instrumentIds: (string | null)[]
+) => void;
 
 export type MixerSlotCommand =
 	| { type: 'play'; initialSpeed?: number }
@@ -111,6 +118,7 @@ export class MixerWorkletBridge<TChipCommand extends MixerChipCommand = never> {
 	private onPositionUpdate?: (currentRow: number, currentPatternOrderIndex?: number) => void;
 	private onPatternRequest?: (patternOrderIndex: number) => void;
 	private queueTakenCallback?: () => void;
+	private spectrumCallback?: SpectrumCallback;
 	private waveformCallback?: (channels: Float32Array[]) => void;
 	private channelLevelsCallback?: (levels: number[]) => void;
 	private channelDebugCallback?: (state: ChipPlaybackDebugState) => void;
@@ -133,6 +141,10 @@ export class MixerWorkletBridge<TChipCommand extends MixerChipCommand = never> {
 
 	setQueueTakenCallback(callback: () => void): void {
 		this.queueTakenCallback = callback;
+	}
+
+	setSpectrumCallback(callback: SpectrumCallback): void {
+		this.spectrumCallback = callback;
 	}
 
 	setWaveformCallback(callback: (channels: Float32Array[]) => void): void {
@@ -172,6 +184,9 @@ export class MixerWorkletBridge<TChipCommand extends MixerChipCommand = never> {
 				break;
 			case 'channel_waveform':
 				this.waveformCallback?.(message.channels);
+				if (message.spectrum) {
+					this.spectrumCallback?.(message.spectrum, message.instrumentIds ?? []);
+				}
 				break;
 			case 'channel_levels':
 				this.channelLevelsCallback?.(message.levels);

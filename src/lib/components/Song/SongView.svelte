@@ -37,6 +37,7 @@
 	import StatusBar from './StatusBar.svelte';
 	import PlaybackToneDebug from './PlaybackToneDebug.svelte';
 	import ChannelOscilloscopes from './ChannelOscilloscopes.svelte';
+	import SpectrumPanel from './SpectrumPanel.svelte';
 	import { PatternService } from '../../services/pattern/pattern-service';
 	import type {
 		PatternEditorDirection,
@@ -912,6 +913,11 @@
 							songIndex={activeEditorIndex}
 							channelIndex={selectedChannelIndex}
 							{tuningTableVersion} />
+					{/if}
+					{#if settingsStore.showSpectrum}
+						<div class="border-t border-[var(--color-app-border)]/50">
+							<SpectrumPanel sampleRate={() => services.audioService.sampleRate} />
+						</div>
 					{/if}
 					{#if settingsStore.showOscilloscopes}
 						<div class="border-t border-[var(--color-app-border)]/50">

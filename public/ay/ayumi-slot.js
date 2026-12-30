@@ -39,6 +39,9 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 		this.channelWaveformWriteIndex = 0;
 		this.waveformPostCounter = 0;
 		this.waveformPostInterval = 6;
+		/** Every sample since the last post, for the spectrum. Preallocated for the audio thread. */
+		this.spectrumBuf = [0, 1, 2].map(() => new Float32Array(4096));
+		this.spectrumLength = 0;
 		this.postedSweepSignature = null;
 	}
 
@@ -196,6 +199,7 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 		}
 		this.channelWaveformWriteIndex = 0;
 		this.waveformPostCounter = 0;
+		this.spectrumLength = 0;
 	}
 
 	_collectChannelPlaybackHz() {
@@ -354,6 +358,7 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 		for (let ch = 0; ch < this.channelWaveformBuf.length; ch++) {
 			const sample = channelOut && this._isHardwareChannelAudible(ch) ? channelOut[ch] : 0;
 			this.channelWaveformBuf[ch][(wi + sampleIndex) % 512] = sample;
+			this.spectrumBuf[ch][this.spectrumLength + sampleIndex] = sample;
 		}
 	}
 
@@ -399,6 +404,21 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 		mix.r += r;
 	}
 
+	/** The id of the instrument on each of the three hardware channels. */
+	_collectHardwareInstrumentIds() {
+		const mixer = this.virtualChannelMixer;
+		const audible = mixer?.hasVirtualChannels?.()
+			? mixer.getAudibleVirtualChannelIndices(this.registerState)
+			: null;
+		return [0, 1, 2].map((hardware) => {
+			const channel = audible
+				? audible.find((index) => mixer.getHardwareChannelIndex(index) === hardware)
+				: hardware;
+			const instrument = this.state.instruments?.[this.state.channelInstruments?.[channel]];
+			return instrument?.id ?? null;
+		});
+	}
+
 	_collectChannelLevels() {
 		const channelCount = this.registerState.channelCount;
 		const levels = new Array(channelCount).fill(0);
@@ -426,6 +446,7 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 			return;
 		}
 		this.channelWaveformWriteIndex = (this.channelWaveformWriteIndex + numSamples) % 512;
+		this.spectrumLength += numSamples;
 		this._postTimerPwmSweepPhase();
 		this.waveformPostCounter++;
 		if (this.waveformPostCounter >= this.waveformPostInterval) {
@@ -438,7 +459,16 @@ export class AyumiSlot extends Ay8910WorkletSlot {
 				}
 				return out;
 			});
-			this._post({ type: 'channel_waveform', channels });
+			const spectrum = this.spectrumBuf.map((buf) =>
+				buf.slice(0, Math.min(this.spectrumLength, buf.length))
+			);
+			this.spectrumLength = 0;
+			this._post({
+				type: 'channel_waveform',
+				channels,
+				spectrum,
+				instrumentIds: this._collectHardwareInstrumentIds()
+			});
 			this._post({ type: 'channel_levels', levels: this._collectChannelLevels() });
 			const playbackHz = this._collectChannelPlaybackHz();
 			this._post({

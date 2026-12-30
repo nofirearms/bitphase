@@ -212,6 +212,14 @@ export const settingsItems: SettingsItem[] = [
 		category: 'appearance'
 	},
 	{
+		label: 'Show Spectrum',
+		description: 'Display which frequencies each instrument occupies',
+		type: 'toggle',
+		defaultValue: true,
+		setting: 'showSpectrum',
+		category: 'appearance'
+	},
+	{
 		label: 'Show Channel Volume Bars',
 		description: 'Display live volume meters under pattern editor channel headers',
 		type: 'toggle',

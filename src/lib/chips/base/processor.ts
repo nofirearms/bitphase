@@ -1,3 +1,4 @@
+import type { SpectrumCallback } from '../../services/audio/mixer-worklet-bridge';
 import type { OrderRange } from '../../stores/loop-region.svelte';
 import type { Chip } from '../types';
 import type { Pattern, Instrument } from '../../models/song';
@@ -71,6 +72,8 @@ export interface ChipProcessor
 	/** The position to play when the current pattern ends, or null to cancel it. */
 	setQueue(queue: { orderIndex: number; pattern: Pattern; patternOnly: boolean } | null): void;
 	setQueueTakenCallback(callback: () => void): void;
+	/** New samples of each channel and the instruments playing them. */
+	setSpectrumCallback?(callback: SpectrumCallback): void;
 	stop(): void;
 	updateOrder(order: number[], loopPointId: number, independent?: boolean): void;
 	sendInitPattern(pattern: Pattern, patternOrderIndex: number): void;
