@@ -31,6 +31,10 @@ export const spectrumStore = {
 			channel.updatedAt = performance.now();
 		});
 	},
+	/** Keys are `chip:channel`. */
+	entries(): [string, SpectrumChannel][] {
+		return [...channels];
+	},
 	channels(): Iterable<SpectrumChannel> {
 		return channels.values();
 	},

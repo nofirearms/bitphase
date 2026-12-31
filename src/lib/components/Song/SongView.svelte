@@ -26,6 +26,7 @@
 	import IconCarbonChip from '~icons/carbon/chip';
 	import IconCarbonListBoxes from '~icons/carbon/list-boxes';
 	import IconCarbonDataTable from '~icons/carbon/data-table';
+	import IconCarbonChartLine from '~icons/carbon/chart-line';
 	import IconCarbonWaveform from '~icons/carbon/waveform';
 	import IconCarbonInformationSquare from '~icons/carbon/information-square';
 	import IconCarbonChevronUp from '~icons/carbon/chevron-up';
@@ -40,6 +41,7 @@
 	import SpectrumPanel from './SpectrumPanel.svelte';
 	import NoteRollPanel from './NoteRollPanel.svelte';
 	import LoudnessPanel from './LoudnessPanel.svelte';
+	import ResizableBlock from './ResizableBlock.svelte';
 	import { PatternService } from '../../services/pattern/pattern-service';
 	import type {
 		PatternEditorDirection,
@@ -441,7 +443,8 @@
 	const rightPanelTabs = $derived([
 		{ id: 'instruments', label: 'Instruments', icon: IconCarbonWaveform },
 		{ id: 'tables', label: `${tableTerm(projectStore.pt3Mode)}s`, icon: IconCarbonDataTable },
-		{ id: 'details', label: 'Details', icon: IconCarbonInformationSquare }
+		{ id: 'details', label: 'Details', icon: IconCarbonInformationSquare },
+		{ id: 'visual', label: 'Visual', icon: IconCarbonChartLine }
 	]);
 
 	function lanePatternId(lane: number): number {
@@ -904,6 +907,48 @@
 								}} />
 						{/if}
 					{/snippet}
+					{#snippet persistent(tabId)}
+						<div
+							class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+							class:hidden={tabId !== 'visual'}>
+							{#if settingsStore.showLoudness}
+								<ResizableBlock id="loudness" initial={160}>
+									{#snippet children(height)}
+										<LoudnessPanel
+											{height}
+											analysers={() => services.audioService.loudnessAnalysers}
+											sampleRate={() => services.audioService.sampleRate} />
+									{/snippet}
+								</ResizableBlock>
+							{/if}
+							{#if settingsStore.showNoteRoll}
+								<ResizableBlock id="note-roll" initial={140}>
+									{#snippet children(height)}
+										<NoteRollPanel {height} />
+									{/snippet}
+								</ResizableBlock>
+							{/if}
+							{#if settingsStore.showSpectrum}
+								<ResizableBlock id="spectrum" initial={150}>
+									{#snippet children(height)}
+										<SpectrumPanel
+											{height}
+											sampleRate={() => services.audioService.sampleRate} />
+									{/snippet}
+								</ResizableBlock>
+							{/if}
+							{#if settingsStore.showOscilloscopes}
+								<ResizableBlock id="scopes" initial={100}>
+									{#snippet children(height)}
+										<ChannelOscilloscopes
+											{height}
+											groups={channelScopeGroups(chipProcessors)}
+											onChannelClick={toggleOscilloscopeChannelMute} />
+									{/snippet}
+								</ResizableBlock>
+							{/if}
+						</div>
+					{/snippet}
 				</TabView>
 			</div>
 			{#if projectStore.songs.length > 0 && activeEditorIndex < projectStore.songs.length}
@@ -915,30 +960,6 @@
 							songIndex={activeEditorIndex}
 							channelIndex={selectedChannelIndex}
 							{tuningTableVersion} />
-					{/if}
-					{#if settingsStore.showLoudness}
-						<div class="border-t border-[var(--color-app-border)]/50">
-							<LoudnessPanel
-								analysers={() => services.audioService.loudnessAnalysers}
-								sampleRate={() => services.audioService.sampleRate} />
-						</div>
-					{/if}
-					{#if settingsStore.showNoteRoll}
-						<div class="border-t border-[var(--color-app-border)]/50">
-							<NoteRollPanel />
-						</div>
-					{/if}
-					{#if settingsStore.showSpectrum}
-						<div class="border-t border-[var(--color-app-border)]/50">
-							<SpectrumPanel sampleRate={() => services.audioService.sampleRate} />
-						</div>
-					{/if}
-					{#if settingsStore.showOscilloscopes}
-						<div class="border-t border-[var(--color-app-border)]/50">
-							<ChannelOscilloscopes
-								groups={channelScopeGroups(chipProcessors)}
-								onChannelClick={toggleOscilloscopeChannelMute} />
-						</div>
 					{/if}
 				</div>
 			{/if}

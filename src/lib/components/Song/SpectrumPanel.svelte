@@ -6,9 +6,8 @@
 	import { instrumentDisplayColor } from '../../utils/instrument-display-color';
 	import { magnitudeSpectrum, SPECTRUM_SIZE } from '../../utils/spectrum';
 
-	let { sampleRate }: { sampleRate: () => number } = $props();
+	let { sampleRate, height = 110 }: { sampleRate: () => number; height?: number } = $props();
 
-	const HEIGHT = 110;
 	const LABEL_HEIGHT = 12;
 	const MIN_HZ = 30;
 	const MAX_HZ = 16000;
@@ -79,15 +78,18 @@
 		const ctx = canvas.getContext('2d');
 		if (!ctx || width === 0) return;
 		const scale = window.devicePixelRatio || 1;
-		if (canvas.width !== Math.floor(width * scale)) {
+		if (
+			canvas.width !== Math.floor(width * scale) ||
+			canvas.height !== Math.floor(height * scale)
+		) {
 			canvas.width = Math.floor(width * scale);
-			canvas.height = Math.floor(HEIGHT * scale);
+			canvas.height = Math.floor(height * scale);
 		}
 		if (peaks.length !== width) peaks = new Float32Array(width);
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
-		ctx.clearRect(0, 0, width, HEIGHT);
+		ctx.clearRect(0, 0, width, height);
 
-		const bottom = HEIGHT - LABEL_HEIGHT;
+		const bottom = height - LABEL_HEIGHT;
 		const textColor = getComputedStyle(canvas).color;
 		ctx.font = '9px sans-serif';
 		ctx.textAlign = 'center';
@@ -98,7 +100,7 @@
 			ctx.globalAlpha = 0.15;
 			ctx.fillRect(x, 0, 1, bottom);
 			ctx.globalAlpha = 0.6;
-			ctx.fillText(hz < 1000 ? `${hz}` : `${hz / 1000}k`, x, HEIGHT - 2);
+			ctx.fillText(hz < 1000 ? `${hz}` : `${hz / 1000}k`, x, height - 2);
 		}
 
 		const now = performance.now();
@@ -153,7 +155,7 @@
 	<canvas
 		bind:this={canvas}
 		class="block w-full cursor-pointer"
-		style:height="{HEIGHT}px"
+		style:height="{height}px"
 		title="Spectrum. The thin line is the loudest level since playback started; click to reset it."
 		onclick={reset}></canvas>
 	<div class="pointer-events-none absolute top-0 right-2 flex flex-wrap gap-2 text-[10px]">

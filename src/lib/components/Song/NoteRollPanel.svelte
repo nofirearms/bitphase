@@ -5,7 +5,8 @@
 	import { instrumentColorsById } from '../../ui-rendering/instrument-pattern-colors';
 	import { instrumentDisplayColor } from '../../utils/instrument-display-color';
 
-	const HEIGHT = 100;
+	let { height = 100 }: { height?: number } = $props();
+
 	const NOISE_LANE = 6;
 	const WINDOW_MS = 6000;
 	/** A longer pause between two points is a gap, not a held note. */
@@ -54,7 +55,7 @@
 			const width = Math.max(1, x(until) - left + 0.5);
 			if (left + width < 0) return;
 			ctx.fillStyle = instrumentDisplayColor(colors, point.instrumentId);
-			if (point.pitch === 0) ctx.fillRect(left, HEIGHT - NOISE_LANE + 1, width, 3);
+			if (point.pitch === 0) ctx.fillRect(left, height - NOISE_LANE + 1, width, 3);
 			else ctx.fillRect(left, y(point.pitch) - 1.5, width, 3);
 		});
 	}
@@ -65,12 +66,15 @@
 		const ctx = canvas.getContext('2d');
 		if (!ctx || width === 0) return;
 		const scale = window.devicePixelRatio || 1;
-		if (canvas.width !== Math.floor(width * scale)) {
+		if (
+			canvas.width !== Math.floor(width * scale) ||
+			canvas.height !== Math.floor(height * scale)
+		) {
 			canvas.width = Math.floor(width * scale);
-			canvas.height = Math.floor(HEIGHT * scale);
+			canvas.height = Math.floor(height * scale);
 		}
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
-		ctx.clearRect(0, 0, width, HEIGHT);
+		ctx.clearRect(0, 0, width, height);
 
 		// The picture stands still once nothing new arrives.
 		const time = performance.now();
@@ -81,7 +85,7 @@
 		const spare = Math.max(0, MIN_SEMITONES - (highest - lowest)) / 2;
 		const bottom = lowest - spare - 1;
 		const top = highest + spare + 1;
-		const area = HEIGHT - NOISE_LANE;
+		const area = height - NOISE_LANE;
 		const yOfNote = (note: number) => area - ((note - bottom) / (top - bottom)) * area;
 		const x = (at: number) => width - ((now - at) / WINDOW_MS) * width;
 
@@ -114,7 +118,7 @@
 	<canvas
 		bind:this={canvas}
 		class="block w-full"
-		style:height="{HEIGHT}px"
+		style:height="{height}px"
 		title="Notes of every channel, newest on the right. Noise without a tone is along the bottom."
 	></canvas>
 </div>

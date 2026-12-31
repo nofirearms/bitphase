@@ -42,6 +42,36 @@ export function integratedLoudness(blocks: readonly number[]): number {
 	return lufs(mean(audible.filter((energy) => lufs(energy) > gate)));
 }
 
+/**
+ * K-weighted mean square of one block of a single channel. The first quarter only
+ * settles the filters and is not counted.
+ */
+export function weightedEnergy(samples: Float32Array, sampleRate: number): number {
+	let offset = 0;
+	for (const sample of samples) offset += sample;
+	offset /= samples.length;
+	const signal = Float64Array.from(samples, (sample) => sample - offset);
+	for (const { b, a } of kWeightingFilters(sampleRate)) {
+		let x1 = 0;
+		let x2 = 0;
+		let y1 = 0;
+		let y2 = 0;
+		for (let i = 0; i < signal.length; i++) {
+			const x = signal[i];
+			const y = b[0] * x + b[1] * x1 + b[2] * x2 - a[1] * y1 - a[2] * y2;
+			x2 = x1;
+			x1 = x;
+			y2 = y1;
+			y1 = y;
+			signal[i] = y;
+		}
+	}
+	const start = signal.length >> 2;
+	let sum = 0;
+	for (let i = start; i < signal.length; i++) sum += signal[i] * signal[i];
+	return sum / (signal.length - start);
+}
+
 /** Weighted copies of both channels of `source`, to be read by a meter. */
 export function createLoudnessTap(context: AudioContext, source: AudioNode): AnalyserNode[] {
 	const splitter = context.createChannelSplitter(2);

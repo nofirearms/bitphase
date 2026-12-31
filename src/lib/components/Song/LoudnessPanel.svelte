@@ -1,16 +1,20 @@
 <script lang="ts">
-	import { integratedLoudness, lufs } from '../../services/audio/loudness';
+	import { integratedLoudness, lufs, weightedEnergy } from '../../services/audio/loudness';
 	import { playbackStore } from '../../stores/playback.svelte';
+	import { spectrumStore } from '../../stores/spectrum';
 
 	let {
 		analysers,
-		sampleRate
+		sampleRate,
+		height = 80
 	}: {
 		analysers: () => AnalyserNode[] | null;
 		sampleRate: () => number;
+		height?: number;
 	} = $props();
 
-	const HEIGHT = 80;
+	const COLORS = ['#f38ba8', '#89b4fa', '#f9e2af', '#cba6f7', '#94e2d5', '#fab387'];
+	const STALE_MS = 200;
 	const STEP_MS = 100;
 	/** 20 seconds of history. */
 	const POINTS = 200;
@@ -26,12 +30,20 @@
 	let blocks: number[] = [];
 	const buffer = new Float32Array(32768);
 
+	type ChannelMeter = { key: string; label: string; color: string; value: number };
+	let meters = $state.raw<ChannelMeter[]>([]);
+	let hidden = $state<Record<string, boolean>>({});
+	/** Per channel: the energies and the short term loudness history. */
+	const tracks = new Map<string, { recent: number[]; history: number[] }>();
+
 	$effect(() => {
 		if (!playbackStore.isPlaying) return;
 		momentary = [];
 		shortTerm = [];
 		recent = [];
 		blocks = [];
+		tracks.clear();
+		meters = [];
 	});
 
 	/** Summed mean square of the last 400 ms. */
@@ -51,6 +63,28 @@
 		return total;
 	}
 
+	function measureChannels(): void {
+		const entries = spectrumStore.entries().sort(([a], [b]) => a.localeCompare(b));
+		const severalChips = entries.some(([key]) => !key.startsWith('0:'));
+		const time = performance.now();
+		meters = entries.map(([key, channel], index) => {
+			const track = tracks.get(key) ?? { recent: [], history: [] };
+			tracks.set(key, track);
+			const stale = time - channel.updatedAt > STALE_MS;
+			const sound = stale ? 0 : weightedEnergy(channel.samples, sampleRate());
+			track.recent = [...track.recent.slice(-29), sound];
+			const value = lufs(track.recent.reduce((a, b) => a + b, 0) / track.recent.length);
+			track.history = [...track.history.slice(1 - POINTS), value];
+			const [chip, number] = key.split(':').map(Number);
+			return {
+				key,
+				label: `${severalChips ? chip + 1 : ''}${String.fromCharCode(65 + number)}`,
+				color: COLORS[index % COLORS.length],
+				value
+			};
+		});
+	}
+
 	function measure(): void {
 		const now = energy();
 		// The graph stands still in silence while nothing plays.
@@ -65,6 +99,7 @@
 			shortTerm: short,
 			integrated: integratedLoudness(blocks)
 		};
+		measureChannels();
 		draw();
 	}
 
@@ -77,11 +112,11 @@
 		if (!ctx || width === 0) return;
 		const scale = window.devicePixelRatio || 1;
 		canvas.width = Math.floor(width * scale);
-		canvas.height = Math.floor(HEIGHT * scale);
+		canvas.height = Math.floor(height * scale);
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
 		const color = getComputedStyle(canvas).color;
-		const y = (value: number) => Math.min(1, Math.max(0, value / FLOOR)) * (HEIGHT - 2) + 1;
+		const y = (value: number) => Math.min(1, Math.max(0, value / FLOOR)) * (height - 2) + 1;
 		ctx.font = '9px sans-serif';
 		ctx.fillStyle = color;
 		for (const level of GRID) {
@@ -102,9 +137,20 @@
 			});
 			ctx.stroke();
 		};
+		for (const meter of meters) {
+			if (!hidden[meter.key]) line(tracks.get(meter.key)?.history ?? [], meter.color, 0.8);
+		}
 		line(momentary, color, 0.6);
 		line(shortTerm, '#22c55e', 1);
 	}
+
+	// Redraws after a resize, or when the tab is shown again while nothing plays.
+	$effect(() => {
+		if (!canvas) return;
+		const observer = new ResizeObserver(() => draw());
+		observer.observe(canvas);
+		return () => observer.disconnect();
+	});
 
 	$effect(() => {
 		const timer = setInterval(measure, STEP_MS);
@@ -112,17 +158,31 @@
 	});
 </script>
 
-<div class="relative px-1 text-[var(--color-app-text-muted)]">
-	<canvas
-		bind:this={canvas}
-		class="block w-full"
-		style:height="{HEIGHT}px"
-		title="Loudness in LUFS before the volume slider. Thin: momentary (400 ms). Green: short term (3 s). I: the whole playback."
-	></canvas>
-	<div class="pointer-events-none absolute top-0 right-2 flex gap-2 text-[10px] tabular-nums">
+<div class="px-1 text-[var(--color-app-text-muted)]">
+	<div class="flex flex-wrap justify-end gap-x-3 px-1 py-0.5 text-xs tabular-nums">
 		<span>M {text(readout.momentary)}</span>
 		<span class="text-green-500">S {text(readout.shortTerm)}</span>
 		<span>I {text(readout.integrated)}</span>
 		<span>LUFS</span>
 	</div>
+	{#if meters.length}
+		<div class="flex flex-wrap justify-end gap-x-3 px-1 pb-0.5 text-xs tabular-nums">
+			{#each meters as meter (meter.key)}
+				<button
+					type="button"
+					class="cursor-pointer {hidden[meter.key] ? 'opacity-40' : ''}"
+					style:color={meter.color}
+					title="Short term loudness of the channel, before panning. Click to show or hide its line."
+					onclick={() => (hidden[meter.key] = !hidden[meter.key])}>
+					{meter.label} {text(meter.value)}
+				</button>
+			{/each}
+		</div>
+	{/if}
+	<canvas
+		bind:this={canvas}
+		class="block w-full"
+		style:height="{height}px"
+		title="Loudness in LUFS before the volume slider. White: momentary (400 ms). Green: short term (3 s). Other colors: channels. I: the whole playback."
+	></canvas>
 </div>

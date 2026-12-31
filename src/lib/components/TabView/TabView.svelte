@@ -11,12 +11,15 @@
 		tabs,
 		activeTabId = $bindable(tabs[0]?.id),
 		children,
-		headerActions
+		headerActions,
+		persistent
 	}: {
 		tabs: Tab[];
 		activeTabId?: string;
 		children: Snippet<[string]>;
 		headerActions?: Snippet;
+		/** Stays mounted on every tab, so it decides itself when to hide. */
+		persistent?: Snippet<[string]>;
 	} = $props();
 
 	function selectTab(tabId: string) {
@@ -57,5 +60,6 @@
 
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 		{@render children(activeTabId)}
+		{@render persistent?.(activeTabId)}
 	</div>
 </div>
