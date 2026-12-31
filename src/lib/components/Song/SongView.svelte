@@ -42,6 +42,7 @@
 	import NoteRollPanel from './NoteRollPanel.svelte';
 	import LoudnessPanel from './LoudnessPanel.svelte';
 	import ResizableBlock from './ResizableBlock.svelte';
+	import KaleidoscopePanel from './KaleidoscopePanel.svelte';
 	import { PatternService } from '../../services/pattern/pattern-service';
 	import type {
 		PatternEditorDirection,
@@ -911,6 +912,13 @@
 						<div
 							class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
 							class:hidden={tabId !== 'visual'}>
+							{#if settingsStore.showKaleidoscope}
+								<ResizableBlock id="kaleidoscope" initial={320}>
+									{#snippet children(height)}
+										<KaleidoscopePanel {height} />
+									{/snippet}
+								</ResizableBlock>
+							{/if}
 							{#if settingsStore.showLoudness}
 								<ResizableBlock id="loudness" initial={160}>
 									{#snippet children(height)}
@@ -953,7 +961,7 @@
 			</div>
 			{#if projectStore.songs.length > 0 && activeEditorIndex < projectStore.songs.length}
 				<div class="flex shrink-0 flex-col border-t border-[var(--color-app-border)]/50">
-					{#if settingsStore.showInstrumentPreview && previewChip}
+					{#if settingsStore.showInstrumentPreview && previewChip && (rightPanelActiveTabId === 'instruments' || rightPanelActiveTabId === 'tables')}
 						<InstrumentPreview
 							chip={previewChip}
 							{chipProcessors}

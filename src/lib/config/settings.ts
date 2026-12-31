@@ -220,6 +220,14 @@ export const settingsItems: SettingsItem[] = [
 		category: 'appearance'
 	},
 	{
+		label: 'Show Kaleidoscope',
+		description: 'Display shapes thrown out by the playing instruments',
+		type: 'toggle',
+		defaultValue: true,
+		setting: 'showKaleidoscope',
+		category: 'appearance'
+	},
+	{
 		label: 'Show Note Roll',
 		description: 'Display the notes being played, scrolling from right to left',
 		type: 'toggle',
