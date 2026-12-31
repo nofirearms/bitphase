@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mutedOf } from '../../services/pattern/muted-cells';
 	import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 	import type { SongSession } from '../../services/song-session/song-session.svelte';
 	import type { Pattern, Instrument } from '../../models/song';
@@ -1222,6 +1223,57 @@
 		renderer?.setChannelEffectColumnCounts(counts);
 	}
 
+	function getMutedRowData(pattern: Pattern, rowIndex: number): string | null {
+		const rows = [pattern.patternRows[rowIndex], ...pattern.channels.map((c) => c.rows[rowIndex])];
+		if (!rows.some((row) => mutedOf(row))) return null;
+		bindVirtualChannelLayout();
+		applyChannelEffectColumnCounts(pattern);
+		const generic = converter.toGeneric(pattern);
+		const shown = (row: object) => ({ ...row, ...mutedOf(row) });
+		return formatter.formatRow(
+			shown(generic.patternRows[rowIndex]) as (typeof generic.patternRows)[number],
+			generic.channels.map(
+				(c) => shown(c.rows[rowIndex]) as (typeof c.rows)[number]
+			),
+			rowIndex,
+			schema
+		);
+	}
+
+	function toggleMutedSelection(): void {
+		if (playbackFollowStore.editLocked) return;
+		const bounds = getSelectionBounds();
+		if (!bounds) return;
+		const original = findOrCreatePattern(patternOrder[currentPatternOrderIndex]);
+		const updated = ClipboardService.toggleMuted(createClipboardContext(), bounds);
+		if (!updated || !recordBulkPatternEdit(original, updated)) return;
+		updatePatternInArray(updated);
+		clearAllCaches();
+		draw();
+	}
+
+	function shiftChannelRow(mode: 'insert' | 'remove'): void {
+		if (playbackFollowStore.editLocked) return;
+		// Removing takes the row above the cursor, as Backspace does in other trackers.
+		const rowIndex = mode === 'insert' ? selectedRow : selectedRow - 1;
+		const built = buildEditingContext();
+		const field = built?.fieldInfoBeforeEdit;
+		if (!built || !field) return;
+		const original = built.context.pattern;
+		const updated = PatternService.shiftColumnRows(
+			original,
+			converter,
+			field.isGlobal ? -1 : field.channelIndex,
+			rowIndex,
+			mode
+		);
+		if (!updated || !recordBulkPatternEdit(original, updated)) return;
+		updatePatternInArray(updated);
+		if (mode === 'remove') selectedRow = rowIndex;
+		clearAllCaches();
+		draw();
+	}
+
 	function getPatternRowData(
 		pattern: Pattern,
 		rowIndex: number,
@@ -1300,7 +1352,8 @@
 			patterns,
 			instrumentColorsById(instruments),
 			textParser,
-			getPatternRowData
+			getPatternRowData,
+			getMutedRowData
 		);
 		const getRow = gridRows;
 		let patternToRender = patternToDraw;
@@ -1760,6 +1813,9 @@
 			onSwapChannelRight: swapChannelRight,
 			onInsertPatternRow: insertPatternRow,
 			onRemovePatternRow: removePatternRow,
+			onInsertChannelRow: () => shiftChannelRow('insert'),
+			onRemoveChannelRow: () => shiftChannelRow('remove'),
+			onToggleMuted: toggleMutedSelection,
 			onToggleSolo: () => {
 				const chipIdx = getChipIndex();
 				if (chipIdx < 0) return;

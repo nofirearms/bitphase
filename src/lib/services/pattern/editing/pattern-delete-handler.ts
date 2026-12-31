@@ -1,3 +1,4 @@
+import { dropMutedValue, genericRowAt } from '../muted-cells';
 import type { EditingContext, FieldInfo } from './editing-context';
 import type { Pattern } from '../../../models/song';
 import type { GenericPattern } from '../../../models/song/generic';
@@ -21,6 +22,18 @@ export class PatternDeleteHandler {
 
 		const field = PatternValueUpdates.getFieldDefinition(context, fieldInfo.fieldKey);
 		if (!field) return null;
+
+		const generic = context.converter.toGeneric(context.pattern);
+		const cells = genericRowAt(generic, {
+			row: context.selectedRow,
+			channelIndex: fieldInfo.isGlobal ? -1 : fieldInfo.channelIndex
+		});
+		if (cells && dropMutedValue(cells, fieldInfo.fieldKey)) {
+			return {
+				updatedPattern: context.converter.fromGeneric(generic),
+				shouldMoveNext: false
+			};
+		}
 
 		const isEffectField = EffectField.isEffectField(fieldInfo.fieldKey, context.schema);
 
@@ -178,6 +191,12 @@ export class PatternDeleteHandler {
 		schema: ChipSchema,
 		tuningTable?: number[]
 	): void {
+		const cells = genericRowAt(generic, {
+			row,
+			channelIndex: fieldInfo.isGlobal ? -1 : fieldInfo.channelIndex
+		});
+		if (cells) dropMutedValue(cells, fieldInfo.fieldKey);
+
 		if (field.type === 'note') {
 			if (fieldInfo.isGlobal) return;
 			this.setGenericValue(generic, row, fieldInfo, '---');

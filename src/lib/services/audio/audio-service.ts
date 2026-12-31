@@ -1,3 +1,4 @@
+import { createLoudnessTap } from './loudness';
 import { spectrumStore } from '../../stores/spectrum';
 import { noteHistory } from '../../stores/note-history';
 import type { ChipProcessor } from '../../chips/base/processor';
@@ -42,6 +43,7 @@ export class AudioService {
 	private _previewChipIndices = new Set<number>();
 	public chipSettings = new ChipSettingsRegistry();
 	private _masterGainNode: GainNode | null = null;
+	private _loudnessAnalysers: AnalyserNode[] | null = null;
 	private _playPatternRestoreOrder: number[] | null = null;
 	private _playPatternRestoreLoopPointId = 0;
 	private _playPatternId: number | null = null;
@@ -198,6 +200,10 @@ export class AudioService {
 			outputChannelCount: [2]
 		});
 		mixerNode.connect(this._masterGainNode);
+		// Measured before the volume slider. Not every audio context can filter.
+		if (typeof this._audioContext.createIIRFilter === 'function') {
+			this._loudnessAnalysers = createLoudnessTap(this._audioContext, mixerNode);
+		}
 		mixerNode.port.onmessage = (e) => this._dispatchWorkletFromMixer(e);
 		this._mixerNode = mixerNode;
 		return mixerNode;
@@ -409,6 +415,10 @@ export class AudioService {
 	/** For when a queued pattern takes over a looping single pattern. */
 	setPlayPatternId(patternId: number): void {
 		this._playPatternId = patternId;
+	}
+
+	get loudnessAnalysers(): AnalyserNode[] | null {
+		return this._loudnessAnalysers;
 	}
 
 	get sampleRate(): number {

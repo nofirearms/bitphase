@@ -1,3 +1,4 @@
+import { keepMutedCells } from '../../services/pattern/muted-cells';
 import { SAAProcessor } from './processor';
 import { SAAConverter } from './adapter';
 import { SAAFormatter } from './formatter';
@@ -21,7 +22,7 @@ export const SAA_CHIP: Chip = {
 	audioSlotKind: SAA_AUDIO_SLOT_KIND,
 	processorMap: (chip) => new SAAProcessor(chip),
 	schema: SAA_CHIP_SCHEMA,
-	createConverter: () => new SAAConverter(),
+	createConverter: () => keepMutedCells(new SAAConverter()),
 	createFormatter: () => new SAAFormatter(),
 	createRenderer: (loader, binding) => new SAAChipRenderer(loader, binding),
 	playbackDebug: SAA_PLAYBACK_DEBUG,

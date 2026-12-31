@@ -39,6 +39,7 @@
 	import ChannelOscilloscopes from './ChannelOscilloscopes.svelte';
 	import SpectrumPanel from './SpectrumPanel.svelte';
 	import NoteRollPanel from './NoteRollPanel.svelte';
+	import LoudnessPanel from './LoudnessPanel.svelte';
 	import { PatternService } from '../../services/pattern/pattern-service';
 	import type {
 		PatternEditorDirection,
@@ -914,6 +915,13 @@
 							songIndex={activeEditorIndex}
 							channelIndex={selectedChannelIndex}
 							{tuningTableVersion} />
+					{/if}
+					{#if settingsStore.showLoudness}
+						<div class="border-t border-[var(--color-app-border)]/50">
+							<LoudnessPanel
+								analysers={() => services.audioService.loudnessAnalysers}
+								sampleRate={() => services.audioService.sampleRate} />
+						</div>
 					{/if}
 					{#if settingsStore.showNoteRoll}
 						<div class="border-t border-[var(--color-app-border)]/50">

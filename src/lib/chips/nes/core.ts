@@ -1,3 +1,4 @@
+import { keepMutedCells } from '../../services/pattern/muted-cells';
 import { NESProcessor } from './processor';
 import { NESConverter } from './adapter';
 import { NESFormatter } from './formatter';
@@ -18,7 +19,7 @@ export const NES_CHIP: Chip = {
 	audioSlotKind: NES_AUDIO_SLOT_KIND,
 	processorMap: (chip) => new NESProcessor(chip),
 	schema: NES_CHIP_SCHEMA,
-	createConverter: () => new NESConverter(),
+	createConverter: () => keepMutedCells(new NESConverter()),
 	createFormatter: () => new NESFormatter(),
 	createRenderer: (loader, binding) => new NESChipRenderer(loader, binding),
 	playbackDebug: NES_PLAYBACK_DEBUG,

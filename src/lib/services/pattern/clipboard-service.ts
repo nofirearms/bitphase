@@ -1,3 +1,4 @@
+import { toggleMutedCells, type CellAddress } from './muted-cells';
 import { fitNoteString } from '../../utils/note-utils';
 import type { Pattern } from '../../models/song';
 import { PatternValueUpdates, type GenericFieldUpdate } from './editing/pattern-value-updates';
@@ -289,6 +290,38 @@ export class ClipboardService {
 		}
 
 		return hasChanges ? converter.fromGeneric(genericPattern) : null;
+	}
+
+	/** Mutes or brings back every field that the selection touches. */
+	static toggleMuted(
+		context: ClipboardContext,
+		bounds: { minRow: number; maxRow: number; minCol: number; maxCol: number }
+	): Pattern | null {
+		const { pattern, getCellPositions, converter, formatter, schema } = context;
+		const generic = converter.toGeneric(pattern);
+		const cells: CellAddress[] = [];
+
+		for (let row = bounds.minRow; row <= bounds.maxRow && row < pattern.length; row++) {
+			const rowString = this.formatGenericRow(generic, row, formatter, schema);
+			const positions = getCellPositions(rowString, row);
+			for (let col = bounds.minCol; col <= bounds.maxCol && col < positions.length; col++) {
+				const info = this.detectFieldDirect(
+					positions[col],
+					rowString,
+					schema,
+					pattern,
+					formatter.virtualChannelMap
+				);
+				if (!info) continue;
+				cells.push({
+					row,
+					channelIndex: info.isGlobal ? -1 : info.channelIndex,
+					fieldKey: info.fieldKey
+				});
+			}
+		}
+
+		return toggleMutedCells(generic, cells) ? converter.fromGeneric(generic) : null;
 	}
 
 	private static formatGenericRow(

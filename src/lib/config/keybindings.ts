@@ -34,6 +34,9 @@ export const ACTION_CYCLE_CHANNEL_REVERSE = 'cycle-channel-reverse';
 export const ACTION_SWAP_CHANNEL_LEFT = 'swap-channel-left';
 export const ACTION_SWAP_CHANNEL_RIGHT = 'swap-channel-right';
 export const ACTION_INSERT_PATTERN_ROW = 'insert-pattern-row';
+export const ACTION_INSERT_CHANNEL_ROW = 'insert-channel-row';
+export const ACTION_REMOVE_CHANNEL_ROW = 'remove-channel-row';
+export const ACTION_TOGGLE_MUTED_CELLS = 'toggle-muted-cells';
 export const ACTION_REMOVE_PATTERN_ROW = 'remove-pattern-row';
 export const ACTION_TOGGLE_AUTO_ENVELOPE = 'toggle-auto-envelope';
 export const ACTION_TOGGLE_ENVELOPE_AS_NOTE = 'toggle-envelope-as-note';
@@ -108,6 +111,17 @@ export const BINDABLE_ACTIONS: BindableAction[] = [
 		id: ACTION_SWAP_CHANNEL_RIGHT,
 		label: 'Swap channels right',
 		defaultShortcut: 'Mod+Alt+ArrowRight'
+	},
+	{ id: ACTION_INSERT_CHANNEL_ROW, label: 'Insert row in channel', defaultShortcut: 'Insert' },
+	{
+		id: ACTION_REMOVE_CHANNEL_ROW,
+		label: 'Remove row in channel',
+		defaultShortcut: 'Backspace'
+	},
+	{
+		id: ACTION_TOGGLE_MUTED_CELLS,
+		label: 'Mute / unmute selected cells',
+		defaultShortcut: 'Numpad0'
 	},
 	{
 		id: ACTION_INSERT_PATTERN_ROW,
@@ -220,6 +234,9 @@ const EDIT_MENU_ACTION_IDS = [
 	ACTION_SWAP_CHANNEL_LEFT,
 	ACTION_SWAP_CHANNEL_RIGHT,
 	ACTION_INSERT_PATTERN_ROW,
+	ACTION_INSERT_CHANNEL_ROW,
+	ACTION_REMOVE_CHANNEL_ROW,
+	ACTION_TOGGLE_MUTED_CELLS,
 	ACTION_REMOVE_PATTERN_ROW,
 	ACTION_APPLY_SCRIPT
 ] as const;

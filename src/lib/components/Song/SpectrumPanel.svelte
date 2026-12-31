@@ -91,7 +91,8 @@
 		const textColor = getComputedStyle(canvas).color;
 		ctx.font = '9px sans-serif';
 		ctx.textAlign = 'center';
-		ctx.fillStyle = ctx.strokeStyle = textColor;
+		ctx.fillStyle = textColor;
+		ctx.strokeStyle = textColor;
 		for (const hz of LABELS) {
 			const x = (Math.log(hz / MIN_HZ) / Math.log(MAX_HZ / MIN_HZ)) * width;
 			ctx.globalAlpha = 0.15;

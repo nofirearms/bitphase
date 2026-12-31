@@ -228,6 +228,14 @@ export const settingsItems: SettingsItem[] = [
 		category: 'appearance'
 	},
 	{
+		label: 'Show Loudness',
+		description: 'Display a LUFS loudness graph',
+		type: 'toggle',
+		defaultValue: true,
+		setting: 'showLoudness',
+		category: 'appearance'
+	},
+	{
 		label: 'Show Channel Volume Bars',
 		description: 'Display live volume meters under pattern editor channel headers',
 		type: 'toggle',

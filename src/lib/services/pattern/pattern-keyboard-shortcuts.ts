@@ -31,6 +31,9 @@ import {
 	ACTION_SWAP_CHANNEL_LEFT,
 	ACTION_SWAP_CHANNEL_RIGHT,
 	ACTION_INSERT_PATTERN_ROW,
+	ACTION_INSERT_CHANNEL_ROW,
+	ACTION_REMOVE_CHANNEL_ROW,
+	ACTION_TOGGLE_MUTED_CELLS,
 	ACTION_REMOVE_PATTERN_ROW,
 	ACTION_PLAY_SOLO,
 	ACTION_PAGE_UP,
@@ -86,6 +89,9 @@ export interface PatternKeyboardShortcutsContext {
 	onSwapChannelRight: () => void;
 	onInsertPatternRow: () => void;
 	onRemovePatternRow: () => void;
+	onInsertChannelRow?: () => void;
+	onRemoveChannelRow?: () => void;
+	onToggleMuted?: () => void;
 	onToggleSolo?: () => void;
 	selectionStartRow: number | null;
 	selectionStartColumn: number | null;
@@ -263,6 +269,19 @@ function dispatchCommandAction(
 			if (!ctx.isPlaying) {
 				ctx.onSwapChannelRight();
 			}
+			return true;
+		case ACTION_INSERT_CHANNEL_ROW:
+			if (!ctx.isPlaying) ctx.onInsertChannelRow?.();
+			return true;
+		case ACTION_REMOVE_CHANNEL_ROW:
+			// With a selection the key clears the selected cells instead.
+			if (ctx.hasSelection()) return false;
+			if (!ctx.isPlaying) ctx.onRemoveChannelRow?.();
+			return true;
+		case ACTION_TOGGLE_MUTED_CELLS:
+			// Without a selection the key types a zero as before.
+			if (!ctx.hasSelection()) return false;
+			if (!ctx.isPlaying) ctx.onToggleMuted?.();
 			return true;
 		case ACTION_INSERT_PATTERN_ROW:
 			if (!ctx.isPlaying) {

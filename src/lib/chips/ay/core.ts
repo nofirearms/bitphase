@@ -1,3 +1,4 @@
+import { keepMutedCells } from '../../services/pattern/muted-cells';
 import { AYProcessor } from './processor';
 import { AYConverter } from './adapter';
 import { AYFormatter } from './formatter';
@@ -21,7 +22,7 @@ export const AY_CHIP: Chip = {
 	audioSlotKind: AYUMI_AUDIO_SLOT_KIND,
 	processorMap: (chip) => new AYProcessor(chip),
 	schema: AY_CHIP_SCHEMA,
-	createConverter: () => new AYConverter(),
+	createConverter: () => keepMutedCells(new AYConverter()),
 	createFormatter: () => new AYFormatter(),
 	createRenderer: (loader, binding) => new AYChipRenderer(loader, binding),
 	playbackDebug: AY_PLAYBACK_DEBUG,

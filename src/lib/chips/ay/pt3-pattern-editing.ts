@@ -1,3 +1,4 @@
+import { keepMutedCells } from '../../services/pattern/muted-cells';
 import type { Chip } from '../types';
 import { describeGeneralEffect } from '../base/effect-status';
 import { generalPianoEffectGesture } from '../base/piano-effect-gesture';
@@ -29,7 +30,7 @@ export function patternEditingChip(chip: Chip, song: Song | undefined): Chip {
 	return {
 		...chip,
 		schema: AY_PT3_PATTERN_SCHEMA,
-		createConverter: () => new AYConverter(true),
+		createConverter: () => keepMutedCells(new AYConverter(true)),
 		hints: {
 			...chip.hints,
 			patternColumnHelp: pt3PatternColumnHelp,

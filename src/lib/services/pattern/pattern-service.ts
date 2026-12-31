@@ -1,3 +1,4 @@
+import type { PatternConverter } from '../../chips/base/adapter';
 import { Pattern, Note, Effect, NoteName, DEFAULT_PATTERN_LENGTH, Row, Channel } from '../../models/song';
 import { isEffectLike, toNumber } from '../../utils/type-guards';
 import type { ChipSchema } from '../../chips/base/schema';
@@ -133,6 +134,7 @@ export class PatternService {
 	}
 
 	private static copyRowFields(source: Record<string, unknown>, target: Record<string, unknown>): void {
+		delete target.muted;
 		for (const key of Object.keys(source)) {
 			if (key === 'note' || key === 'effects') continue;
 			const value = source[key];
@@ -150,6 +152,7 @@ export class PatternService {
 	}
 
 	private static copyPatternRowFields(source: Record<string, unknown>, target: Record<string, unknown>): void {
+		delete target.muted;
 		for (const key of Object.keys(source)) {
 			const value = source[key];
 			if (isEffectLike(value)) {
@@ -784,5 +787,39 @@ export class PatternService {
 		}
 
 		return result;
+	}
+
+	/**
+	 * Inserts an empty row into one channel, or removes a row from it, moving only that
+	 * channel. Channel -1 stands for the columns shared by all channels.
+	 */
+	static shiftColumnRows(
+		pattern: Pattern,
+		converter: PatternConverter,
+		channelIndex: number,
+		rowIndex: number,
+		mode: 'insert' | 'remove'
+	): Pattern | null {
+		if (rowIndex < 0 || rowIndex >= pattern.length) return null;
+		const generic = converter.toGeneric(pattern);
+		const rows = (
+			channelIndex < 0 ? generic.patternRows : generic.channels[channelIndex]?.rows
+		) as Record<string, unknown>[] | undefined;
+		if (!rows) return null;
+
+		const empty: Record<string, unknown> = {};
+		for (const [key, value] of Object.entries(rows[rowIndex])) {
+			if (key === 'muted') continue;
+			if (key === 'note') empty[key] = '---';
+			else empty[key] = typeof value === 'number' ? 0 : null;
+		}
+		if (mode === 'insert') {
+			rows.splice(rowIndex, 0, empty);
+			rows.pop();
+		} else {
+			rows.splice(rowIndex, 1);
+			rows.push(empty);
+		}
+		return converter.fromGeneric(generic);
 	}
 }

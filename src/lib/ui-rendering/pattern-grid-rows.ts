@@ -16,6 +16,9 @@ export function segmentKey(segments: readonly FieldSegment[]): string {
 		.join(';');
 }
 
+/** Readable on light and dark themes, and unlike any field color. */
+const MUTED_COLOR = '#7a7a7a';
+
 interface GridRow {
 	rowString: string;
 	segments: FieldSegment[];
@@ -29,7 +32,9 @@ export function createPatternGridRows(
 	patterns: readonly Pattern[],
 	colors: ReadonlyMap<string, string>,
 	parser: Pick<PatternEditorTextParser, 'parseRowString' | 'getCellPositions'>,
-	format: (pattern: Pattern, row: number) => string
+	format: (pattern: Pattern, row: number) => string,
+	/** The row with its muted values filled in, or null when it has none. */
+	formatMuted?: (pattern: Pattern, row: number) => string | null
 ) {
 	const rows = new Cache<string, GridRow>(256);
 	const carry = colors.size
@@ -42,9 +47,10 @@ export function createPatternGridRows(
 		const cached = rows.get(key);
 		if (cached) return cached;
 
-		const rowString = format(pattern, row);
+		const liveString = format(pattern, row);
+		const rowString = formatMuted?.(pattern, row) ?? liveString;
 		const parsed = parser.parseRowString(rowString, row);
-		const segments = carry
+		const colored = carry
 			? applyInstrumentColorsToSegments(
 					parsed,
 					rowString,
@@ -52,6 +58,16 @@ export function createPatternGridRows(
 					carry.idsAt(orderIndex, row)
 				)
 			: parsed;
+		// Fields that only show a muted value are gray.
+		const segments =
+			rowString === liveString
+				? colored
+				: colored.map((segment) =>
+						rowString.slice(segment.start, segment.end) ===
+						liveString.slice(segment.start, segment.end)
+							? segment
+							: { ...segment, color: MUTED_COLOR }
+					);
 		const result = {
 			rowString,
 			segments,

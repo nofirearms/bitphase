@@ -1,3 +1,4 @@
+import { keepMutedCells } from '../../services/pattern/muted-cells';
 import { OPLLProcessor } from './processor';
 import { OPLLConverter } from './adapter';
 import { OPLLFormatter } from './formatter';
@@ -20,7 +21,7 @@ export const OPLL_CHIP: Chip = {
 	audioSlotKind: OPLL_AUDIO_SLOT_KIND,
 	processorMap: (chip) => new OPLLProcessor(chip),
 	schema: OPLL_CHIP_SCHEMA,
-	createConverter: () => new OPLLConverter(),
+	createConverter: () => keepMutedCells(new OPLLConverter()),
 	createFormatter: () => new OPLLFormatter(),
 	createRenderer: (loader, binding) => new OPLLChipRenderer(loader, binding),
 	releaseTailMs: opllReleaseTailMs,

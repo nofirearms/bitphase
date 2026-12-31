@@ -9,6 +9,10 @@ function keyFromEvent(event: KeyboardEvent): string {
 		}
 		return code;
 	}
+	// Its own key whether Num Lock is on or off, apart from the 0 above the letters.
+	if (event.code === 'Numpad0') {
+		return 'Numpad0';
+	}
 	if (event.code === 'Minus') {
 		return '-';
 	}
