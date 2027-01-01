@@ -4,6 +4,7 @@
 	import type { Chip } from '../../chips/types';
 	import { playbackStore } from '../../stores/playback.svelte';
 	import { projectStore } from '../../stores/project.svelte';
+	import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 	import {
 		getChannelEffectColumnLabel,
 		isChannelEffectFieldKey,
@@ -47,12 +48,22 @@
 	const pattern = $derived(
 		activePatterns.find((p) => p.id === patternOrder[currentPatternOrderIndex]) ?? null
 	);
+	/** With follow off the cursor stays put, so the counters read the playhead. */
+	const playhead = $derived(
+		playbackStore.isPlaying && !playbackFollowStore.follow
+			? playbackFollowStore.playheadFor(
+					projectStore.independentOrders ? songIndex : undefined
+				)
+			: undefined
+	);
+	const timeOrderIndex = $derived(playhead?.orderIndex ?? currentPatternOrderIndex);
+	const timeRow = $derived(playhead?.row ?? selectedRow);
 	const timelinePatternAtOrder = $derived(
-		timelinePatterns.find((p) => p.id === patternOrder[currentPatternOrderIndex]) ?? null
+		timelinePatterns.find((p) => p.id === patternOrder[timeOrderIndex]) ?? null
 	);
 	const timelineRowForDisplay = $derived(
 		timelinePatternAtOrder && timelinePatternAtOrder.length > 0
-			? Math.min(selectedRow, timelinePatternAtOrder.length - 1)
+			? Math.min(timeRow, timelinePatternAtOrder.length - 1)
 			: 0
 	);
 
@@ -158,7 +169,7 @@
 	);
 	const currentMoment = $derived(
 		timelinePatternAtOrder
-			? timeline.endOf(currentPatternOrderIndex, timelineRowForDisplay)
+			? timeline.endOf(timeOrderIndex, timelineRowForDisplay)
 			: { ticks: 0, seconds: 0 }
 	);
 	const currentTime = $derived(currentMoment.seconds);
@@ -171,7 +182,7 @@
 
 	$effect(() => {
 		timelineRowForDisplay;
-		currentPatternOrderIndex;
+		timeOrderIndex;
 		playbackStore.isPlaying;
 		baseTime = currentTime;
 		baseTimestamp = Date.now();

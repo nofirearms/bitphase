@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { integratedLoudness, lufs, weightedEnergy } from '../../services/audio/loudness';
 	import { playbackStore } from '../../stores/playback.svelte';
 	import { spectrumStore } from '../../stores/spectrum';
+	import { projectStore } from '../../stores/project.svelte';
 
 	let {
 		analysers,
@@ -43,7 +45,7 @@
 		recent = [];
 		blocks = [];
 		tracks.clear();
-		meters = [];
+		meters = untrack(() => meters).map((meter) => ({ ...meter, value: -Infinity }));
 	});
 
 	/** Summed mean square of the last 400 ms. */
@@ -64,14 +66,21 @@
 	}
 
 	function measureChannels(): void {
-		const entries = spectrumStore.entries().sort(([a], [b]) => a.localeCompare(b));
-		const severalChips = entries.some(([key]) => !key.startsWith('0:'));
+		const playing = new Map(spectrumStore.entries());
+		// Channels that have not reported again yet keep their place.
+		const keys = [...new Set([...meters.map((meter) => meter.key), ...playing.keys()])]
+			.filter((key) => Number(key.split(':')[0]) < projectStore.songs.length)
+			.sort();
+		const severalChips = keys.some((key) => !key.startsWith('0:'));
 		const time = performance.now();
-		meters = entries.map(([key, channel], index) => {
+		meters = keys.map((key, index) => {
+			const channel = playing.get(key);
 			const track = tracks.get(key) ?? { recent: [], history: [] };
 			tracks.set(key, track);
-			const stale = time - channel.updatedAt > STALE_MS;
-			const sound = stale ? 0 : weightedEnergy(channel.samples, sampleRate());
+			const sound =
+				!channel || time - channel.updatedAt > STALE_MS
+					? 0
+					: weightedEnergy(channel.samples, sampleRate());
 			track.recent = [...track.recent.slice(-29), sound];
 			const value = lufs(track.recent.reduce((a, b) => a + b, 0) / track.recent.length);
 			track.history = [...track.history.slice(1 - POINTS), value];
@@ -170,7 +179,7 @@
 			{#each meters as meter (meter.key)}
 				<button
 					type="button"
-					class="cursor-pointer {hidden[meter.key] ? 'opacity-40' : ''}"
+					class="min-w-16 cursor-pointer text-right {hidden[meter.key] ? 'opacity-40' : ''}"
 					style:color={meter.color}
 					title="Short term loudness of the channel, before panning. Click to show or hide its line."
 					onclick={() => (hidden[meter.key] = !hidden[meter.key])}>
