@@ -280,6 +280,12 @@ export class SongSession {
 		transportTogglePlayback(this.transport(songIndex));
 	}
 
+	/**
+	 * Order positions of the looped patterns, per lane. The audio side gets an order with
+	 * that one pattern, so it always reports position 0.
+	 */
+	private loopedPositions: number[] = [];
+
 	playFromCursor(songIndex = this.activeSongIndex): void {
 		transportPlayFromCursor(this.transport(songIndex));
 	}
@@ -385,6 +391,11 @@ export class SongSession {
 		const patternId = projectStore.orderForSong(songIndex).patternOrder[queued.orderIndex];
 		if (patternId === undefined) return;
 		this.audio.setPlayPatternId(patternId);
+		this.loopedPositions = this.lanes.map((lane) =>
+			!projectStore.independentOrders || lane === this.laneOf(songIndex)
+				? queued.orderIndex
+				: this.loopedPositions[lane]
+		);
 		if (playbackFollowStore.follow) {
 			this.follower(this.laneOf(songIndex)).moveTo(queued.orderIndex);
 		}
@@ -475,12 +486,17 @@ export class SongSession {
 			},
 			freeView: () => !playbackFollowStore.follow,
 			showPlayhead: (row, orderIndex) => {
-				const position = orderIndex ?? session.orderIndex(lane);
 				const loopedId = session.audio.getPlayPatternId();
+				const position =
+					loopedId !== null
+						? (session.loopedPositions[lane] ?? session.orderIndex(lane))
+						: (orderIndex ?? session.orderIndex(lane));
 				playbackFollowStore.setPlayhead({
 					songIndex: session.playheadLane(lane),
 					orderIndex: position,
-					patternId: loopedId ?? projectStore.orderForSong(lane).patternOrder[position],
+					patternId:
+						(projectStore.independentOrders ? null : loopedId) ??
+						projectStore.orderForSong(lane).patternOrder[position],
 					row
 				});
 			}
@@ -659,6 +675,7 @@ export class SongSession {
 			},
 			initPlayback: () => this.prepareChips(false),
 			initPlayPattern: () => {
+				this.loopedPositions = this.lanes.map((item) => this.orderIndex(item));
 				patternOnly = true;
 				this.prepareChips(true);
 			},
