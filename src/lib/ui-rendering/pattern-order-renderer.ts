@@ -22,6 +22,8 @@ export interface PatternCell {
 	/** The middle of the cell along the list. */
 	center: number;
 	isSelected: boolean;
+	/** Set while playback runs apart from the selection: the marker then shows playback. */
+	isPlayingMarker?: boolean;
 	isHovered: boolean;
 	isEditing: boolean;
 	editingValue: string;
@@ -218,8 +220,10 @@ export class PatternOrderRenderer extends BaseCanvasRenderer {
 	}
 
 	private drawCellSelectionIndicator(cell: PatternCell): void {
-		const isMarked = cell.isQueued ? cell.isQueueMarkerShown : cell.isSelected;
-		if (!isMarked || (this.padding === 0 && !cell.isQueued)) return;
+		const isMarked = cell.isQueued
+			? cell.isQueueMarkerShown
+			: (cell.isPlayingMarker ?? cell.isSelected);
+		if (!isMarked || (this.padding === 0 && !cell.isQueued && !cell.isPlayingMarker)) return;
 
 		this.save();
 		this.setFont(`${Math.min(this.fontSize, MAX_MARKER_FONT_SIZE)}px ${this.fonts.mono}`);

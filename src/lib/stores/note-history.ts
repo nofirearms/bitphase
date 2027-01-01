@@ -28,6 +28,10 @@ export const noteHistory = {
 			while (points[0].time < time - NOTE_HISTORY_MS) points.shift();
 		});
 	},
+	/** Keys are `chip:channel`. */
+	entries(): Iterable<[string, readonly NotePoint[]]> {
+		return channels.entries();
+	},
 	channels(): Iterable<readonly NotePoint[]> {
 		return channels.values();
 	},

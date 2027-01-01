@@ -85,7 +85,9 @@ export class PlaybackFollower implements PlaybackFollow {
 		this.pending = null;
 		this.startTime = performance.now();
 		this.cancelFrame();
-		if (pinnedOrderIndex !== undefined) this.gate.pin(pinnedOrderIndex);
+		// A free view does not move playback, so a pin would only freeze the playhead.
+		if (this.host.freeView?.()) this.gate.clear();
+		else if (pinnedOrderIndex !== undefined) this.gate.pin(pinnedOrderIndex);
 	}
 
 	cancelSeek(): void {

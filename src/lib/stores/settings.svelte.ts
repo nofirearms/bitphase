@@ -49,7 +49,7 @@ class SettingsStore {
 	showOscilloscopes = $state(true);
 	showSpectrum = $state(true);
 	showNoteRoll = $state(true);
-	showKaleidoscope = $state(true);
+	showShapes = $state(true);
 	showLoudness = $state(true);
 	showChannelVolumeBars = $state(true);
 	showInstrumentPreview = $state(true);

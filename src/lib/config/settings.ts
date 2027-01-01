@@ -220,11 +220,11 @@ export const settingsItems: SettingsItem[] = [
 		category: 'appearance'
 	},
 	{
-		label: 'Show Kaleidoscope',
-		description: 'Display shapes thrown out by the playing instruments',
+		label: 'Show Shapes',
+		description: 'Display a flying shape for each playing instrument',
 		type: 'toggle',
 		defaultValue: true,
-		setting: 'showKaleidoscope',
+		setting: 'showShapes',
 		category: 'appearance'
 	},
 	{

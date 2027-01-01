@@ -8,6 +8,7 @@
 	import { playbackStore } from '../../stores/playback.svelte';
 	import { loopRegionStore } from '../../stores/loop-region.svelte';
 	import { playQueueStore } from '../../stores/play-queue.svelte';
+	import { playbackFollowStore } from '../../stores/playback-follow.svelte';
 	import { themeService } from '../../services/theme/theme-service';
 	import { settingsStore } from '../../stores/settings.svelte';
 	import IconCarbonUnlink from '~icons/carbon/unlink';
@@ -68,6 +69,12 @@
 	const patternColors = $derived(order.patternColors);
 	const loopPointId = $derived(order.loopPointId);
 	const loopLane = $derived(independent ? songIndex : undefined);
+	/** Where playback is while the view does not follow it, otherwise null. */
+	const playingIndex = $derived(
+		playbackStore.isPlaying && !playbackFollowStore.follow
+			? (playbackFollowStore.playheadFor(loopLane)?.orderIndex ?? null)
+			: null
+	);
 	const lanePatterns = $derived(
 		independent ? [projectStore.patterns[songIndex] ?? []] : projectStore.patterns
 	);
@@ -174,6 +181,7 @@
 		loopRegionStore.selection;
 		playQueueStore.queued;
 		queueMarkerShown;
+		playingIndex;
 
 		if (needsSetup || !ctx) {
 			ctx = canvas.getContext('2d')!;
@@ -474,6 +482,7 @@
 				patternId,
 				center,
 				isSelected,
+				isPlayingMarker: playingIndex === null ? undefined : i === playingIndex,
 				isHovered,
 				isEditing,
 				editingValue: editingPatternValue,

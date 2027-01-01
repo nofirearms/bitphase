@@ -8,7 +8,7 @@
 	}: { id: string; initial: number; children: Snippet<[number]> } = $props();
 
 	const MIN = 50;
-	const MAX = 600;
+	const MAX = 1200;
 	const key = () => `bitphase-visual-height-${id}`;
 	const clamp = (value: number) => Math.round(Math.min(MAX, Math.max(MIN, value)));
 
@@ -34,11 +34,11 @@
 	}
 </script>
 
-<div class="shrink-0">
+<div class="mb-1 shrink-0">
 	{@render children(height)}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class="h-1.5 cursor-row-resize touch-none border-b border-[var(--color-app-border)]/50 hover:bg-[var(--color-app-primary)]"
+		class="mt-1 h-1.5 cursor-row-resize touch-none bg-[var(--color-app-border)] hover:bg-[var(--color-app-primary)]"
 		title="Drag to resize, double-click to reset"
 		onpointerdown={(event) => {
 			event.preventDefault();
