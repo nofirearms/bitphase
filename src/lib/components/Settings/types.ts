@@ -15,6 +15,7 @@ export interface Settings {
 	showSpectrum: boolean;
 	showNoteRoll: boolean;
 	showShapes: boolean;
+	showKaleidoscope: boolean;
 	showLoudness: boolean;
 	showChannelVolumeBars: boolean;
 	showInstrumentPreview: boolean;

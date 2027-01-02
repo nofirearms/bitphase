@@ -46,6 +46,7 @@
 		showSpectrum: settingsStore.showSpectrum,
 		showNoteRoll: settingsStore.showNoteRoll,
 		showShapes: settingsStore.showShapes,
+		showKaleidoscope: settingsStore.showKaleidoscope,
 		showLoudness: settingsStore.showLoudness,
 		showChannelVolumeBars: settingsStore.showChannelVolumeBars,
 		showInstrumentPreview: settingsStore.showInstrumentPreview,

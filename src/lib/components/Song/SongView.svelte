@@ -42,6 +42,7 @@
 	import NoteRollPanel from './NoteRollPanel.svelte';
 	import LoudnessPanel from './LoudnessPanel.svelte';
 	import ResizableBlock from './ResizableBlock.svelte';
+	import KaleidoscopePanel from './KaleidoscopePanel.svelte';
 	import ShapesPanel from './ShapesPanel.svelte';
 	import { PatternService } from '../../services/pattern/pattern-service';
 	import type {
@@ -912,6 +913,13 @@
 						<div
 							class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
 							class:hidden={tabId !== 'visual'}>
+							{#if settingsStore.showKaleidoscope}
+								<ResizableBlock id="kaleidoscope" initial={320}>
+									{#snippet children(height)}
+										<KaleidoscopePanel {height} />
+									{/snippet}
+								</ResizableBlock>
+							{/if}
 							{#if settingsStore.showShapes}
 								<ResizableBlock id="shapes" initial={360}>
 									{#snippet children(height)}
